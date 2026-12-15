@@ -157,3 +157,33 @@
     font-weight: var(--hls-dark-font-weight, 400) !important;
   }
 }
+/* Book-style captions and callouts (see src/code/callouts.ts). */
+@counter-style callout {
+  system: fixed;
+  symbols: '❶' '❷' '❸' '❹' '❺' '❻' '❼' '❽' '❾' '❿';
+  suffix: ' ';
+  fallback: decimal;
+}
+
+.code-figure {
+  margin: 2rem 0;
+}
+.code-figure > .code-block {
+  margin: 0;
+}
+.code-caption {
+  margin-bottom: 0.6rem;
+  font: italic 0.8em/1.5 var(--font-body, Georgia, serif);
+}
+.code-callout {
+  margin-left: 1.5ch;
+  color: var(--rubric, #a8331c);
+  user-select: none;
+}
+ol.code-callouts {
+  list-style: callout;
+  padding-left: 1.75em;
+}
+ol.code-callouts > li::marker {
+  color: var(--rubric, #a8331c);
+}

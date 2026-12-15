@@ -4,6 +4,7 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import remarkCode from "./src/code/markdown.server.ts";
+import remarkAdmonitions from "./src/blog/admonitions.server.ts";
 import artefactsDev from "./src/integrations/artefacts-dev.ts";
 
 // https://astro.build/config
@@ -20,6 +21,6 @@ export default defineConfig({
   ],
   markdown: {
     syntaxHighlight: false,
-    processor: unified({ remarkPlugins: [remarkCode] }),
+    processor: unified({ remarkPlugins: [remarkCode, remarkAdmonitions] }),
   },
 });

@@ -8,58 +8,64 @@ import Header from '../components/Header/Header.astro';
 import CodeContent from '../components/code/CodeContent/CodeContent.astro';
 import '../styles/code.css';
 import '../styles/footnotes.css';
+import '../styles/book.css';
 import FloatingFootnotes from '../components/footnotes/FloatingFootnotes/FloatingFootnotes.svelte';
+import type { Chapter } from '../blog/chapters';
 import { SITE_TITLE } from '../consts';
 
-type Props = CollectionEntry<'blog'>['data'];
+type Props = CollectionEntry<'blog'>['data'] & { chapter?: Chapter };
 
-const { title, description, status, createdDate, publishedDate, updatedDate, heroImage } = Astro.props;
+const { title, description, status, createdDate, publishedDate, updatedDate, heroImage, chapter = { number: 1, readingMinutes: 1 } } = Astro.props;
 ---
 
 <html lang="en">
 	<head>
 		<BaseHead title={`${title} | ${SITE_TITLE}`} description={description} />
 		{status === 'draft' && <meta name="robots" content="noindex" />}
-		<style>
-			main { width: min(var(--site-width), calc(100% - 3rem)); }
-			.hero-image { margin-bottom: 3rem; }
-			.hero-image img { display: block; width: 100%; }
-			.prose { width: min(var(--content-width), 100%); margin-inline: auto; }
-			.title { margin-bottom: 2.5rem; }
-			.title h1 { margin-bottom: 1.5rem; }
-			.date { margin-bottom: 1rem; color: var(--muted); }
-			.last-updated-on { font: 0.7rem/1.8 var(--font-mono); margin-top: 0.25rem; }
-			@media (max-width: 600px) {
-				main { width: calc(100% - 2.5rem); }
-				.hero-image { margin-bottom: 2rem; }
-			}
-		</style>
 	</head>
 
 	<body>
 		<Header />
-		<main>
-			<article>
-				{heroImage && (
-					<div class="hero-image">
-						<Image width={1020} height={510} src={heroImage} alt="" />
-					</div>
-				)}
-				<div class="prose">
-					<div class="title">
-						<div class="date">
-							{status === 'draft' && <strong>Draft · Created </strong>}
-							<FormattedDate date={publishedDate ?? createdDate} />
-							{updatedDate && (
-								<div class="last-updated-on">
-									Last updated on <FormattedDate date={updatedDate} />
-								</div>
-							)}
-						</div>
+		<main class="chapter-page">
+			<article class="chapter" style={`counter-reset: chapter ${chapter.number}`}>
+				<div class="chapter-margin">
+					<p class="chapter-label"><span class="sr-only">Chapter </span><span aria-hidden="true">chapter</span></p>
+					<p class="chapter-number" aria-hidden="true">{chapter.number}</p>
+					<p class="chapter-meta">
+						{status === 'draft' && <span class="chapter-draft">Draft</span>}
+						<FormattedDate date={publishedDate ?? createdDate} />
+						<span>{chapter.readingMinutes} min read</span>
+						{updatedDate && (
+							<span class="chapter-updated">Updated <FormattedDate date={updatedDate} /></span>
+						)}
+					</p>
+				</div>
+				<div class="chapter-body">
+					<header class="chapter-title">
 						<h1>{title}</h1>
-						<hr />
-					</div>
-					<div data-article-body><CodeContent><slot /></CodeContent></div>
+						{description && <p class="chapter-dek">{description}</p>}
+					</header>
+					{heroImage && (
+						<div class="hero-image">
+							<Image width={1020} height={510} src={heroImage} alt="" />
+						</div>
+					)}
+					<div class="prose" data-article-body><CodeContent><slot /></CodeContent></div>
+					<nav class="chapter-nav" aria-label="Chapters">
+						{chapter.previous ? (
+							<a href={chapter.previous.href} rel="prev">
+								<span class="chapter-nav-label">← ch. {chapter.previous.number}</span>
+								<span>{chapter.previous.title}</span>
+							</a>
+						) : <span />}
+						<a class="chapter-nav-label" href="/">contents</a>
+						{chapter.next ? (
+							<a href={chapter.next.href} rel="next" class="chapter-nav-next">
+								<span>{chapter.next.title}</span>
+								<span class="chapter-nav-label">ch. {chapter.next.number} →</span>
+							</a>
+						) : <span />}
+					</nav>
 				</div>
 			</article>
 		</main>

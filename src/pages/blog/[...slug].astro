@@ -1,21 +1,23 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import { getVisiblePosts } from '../../blog/posts.server';
+import { chapters, type Chapter } from '../../blog/chapters';
 import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
 	const posts = await getVisiblePosts();
+	const book = chapters(posts);
 	return posts.map((post) => ({
 		params: { slug: post.id },
-		props: post,
+		props: { post, chapter: book.get(post.id)! },
 	}));
 }
-type Props = CollectionEntry<'blog'>;
+type Props = { post: CollectionEntry<'blog'>; chapter: Chapter };
 
-const post = Astro.props;
+const { post, chapter } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<BlogPost {...post.data}>
+<BlogPost {...post.data} chapter={chapter}>
 	<Content />
 </BlogPost>

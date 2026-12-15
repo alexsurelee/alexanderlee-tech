@@ -2,6 +2,7 @@ import { fromHtml } from "hast-util-from-html";
 import type { Root, RootContent } from "hast";
 import type { Root as MarkdownRoot, Code } from "mdast";
 import type { Snippet } from "./snippets.server.ts";
+import { hasCallouts } from "./callouts.ts";
 
 export type CodePart = { html: string } | { snippet: Snippet };
 
@@ -56,6 +57,23 @@ export function getGroupSnippets(html: string): Snippet[] {
 export default function remarkCode() {
   return (tree: MarkdownRoot) => {
     function walk(node: { type: string; children?: unknown[] }) {
+      // An ordered list straight after a fence with callouts explains them.
+      node.children?.forEach((child, index) => {
+        const next = node.children?.[index + 1] as
+          | { type: string; ordered?: boolean; data?: Record<string, unknown> }
+          | undefined;
+        const code = child as { type: string; value?: string };
+        if (
+          code.type === "code" &&
+          hasCallouts(code.value ?? "") &&
+          next?.type === "list" &&
+          next.ordered
+        )
+          next.data = {
+            ...next.data,
+            hProperties: { className: ["code-callouts"] },
+          };
+      });
       if (node.type === "code") {
         const code = node as Code;
         const snippet: Snippet = {

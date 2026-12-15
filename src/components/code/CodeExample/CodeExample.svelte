@@ -3,6 +3,7 @@
   import type { CodeExampleProps, HighlightedSnippet } from "../../../code/types";
   import { selectLanguage } from "../../../code/language";
   import { preferredLanguage } from "../../../code/preference";
+  import { calloutGlyph } from "../../../code/callouts";
 
   let props: CodeExampleProps = $props();
   const blocks = $derived(
@@ -19,7 +20,8 @@
         )
       : fileIndex,
   );
-  let root: HTMLDivElement;
+  const caption = $derived(blocks.find((block) => block.caption)?.caption);
+  let root: HTMLElement;
   let height = $state(0);
   type CopyState = {
     outcome: "idle" | "copied" | "failed";
@@ -100,7 +102,8 @@
 </script>
 
 
-<div bind:this={root} class:code-group={props.kind !== 'standalone'} data-code-example data-code-group={props.kind === 'standalone' ? undefined : props.kind} data-code-ready={ready && props.kind !== 'standalone' ? '' : undefined} style:min-height={height ? `${height}px` : undefined}>
+<svelte:element this={caption ? 'figure' : 'div'} bind:this={root} class:code-figure={!!caption} class:code-group={props.kind !== 'standalone'} data-code-example data-code-group={props.kind === 'standalone' ? undefined : props.kind} data-code-ready={ready && props.kind !== 'standalone' ? '' : undefined} style:min-height={height ? `${height}px` : undefined}>
+ {#if caption}<figcaption class="code-caption"><span class="code-caption-text">{caption}</span></figcaption>{/if}
  {#if props.kind !== 'standalone'}
   <div class="code-tabs" role="tablist" aria-label={props.label} hidden={!ready}>
    {#each blocks as block, index}
@@ -113,7 +116,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (The role becomes tabpanel with the focusable state after mounting.) -->
   <section class="code-block" data-code-block data-language={block.language} data-title={block.title} id={`${props.id}-panel-${index}`} role={ready && props.kind !== 'standalone' ? 'tabpanel' : undefined} tabindex={ready && props.kind !== 'standalone' ? 0 : undefined} aria-labelledby={ready && props.kind !== 'standalone' ? `${props.id}-tab-${index}` : undefined} hidden={ready && props.kind !== 'standalone' && selected !== index}>
    <div class="code-toolbar"><span class="code-title">{block.title}</span><button type="button" data-code-copy hidden={!ready} onclick={() => copy(block, index)}>{feedback.label}</button><span class="sr-only" role="status" data-copy-status>{feedback.message}</span></div>
-   <pre><code>{#each block.lines as line, lineIndex}<span class={`code-line ${line.kind}${line.highlighted ? ' highlighted' : ''}`} style={`--indent:${line.indent}ch`}><span class="code-marker" aria-hidden="true">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}</span>{#if line.kind !== 'context'}<span class="sr-only">{line.kind}: </span>{/if}{#each line.tokens as token}<span style={token.style}>{token.content}</span>{/each}{lineIndex < block.lines.length - 1 ? '\n' : ''}</span>{/each}</code></pre>
+   <pre><code>{#each block.lines as line, lineIndex}<span class={`code-line ${line.kind}${line.highlighted ? ' highlighted' : ''}`} style={`--indent:${line.indent}ch`}><span class="code-marker" aria-hidden="true">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}</span>{#if line.kind !== 'context'}<span class="sr-only">{line.kind}: </span>{/if}{#each line.tokens as token}<span style={token.style}>{token.content}</span>{/each}{#if line.callout}<span class="code-callout" data-callout={line.callout}><span aria-hidden="true">{calloutGlyph(line.callout)}</span><span class="sr-only">(note {line.callout})</span></span>{/if}{lineIndex < block.lines.length - 1 ? '\n' : ''}</span>{/each}</code></pre>
   </section>
  {/each}
-</div>
+</svelte:element>

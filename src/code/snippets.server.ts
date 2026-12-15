@@ -9,6 +9,7 @@ import {
   githubLightHighContrast,
 } from "@pierre/highlights/themes";
 import { normalizeLanguage } from "./language.ts";
+import { parseCallout } from "./callouts.ts";
 
 import type { Snippet, HighlightedSnippet } from "./types";
 export type { Snippet, HighlightedSnippet, HighlightedLine } from "./types";
@@ -33,6 +34,7 @@ export function highlightSnippet({
   return {
     language: lang,
     title: /title="([^"]*)"/.exec(meta)?.[1] ?? lang,
+    caption: /caption="([^"]*)"/.exec(meta)?.[1],
     copy,
     lines: lines.map((line, index) => ({
       ...line,
@@ -58,15 +60,20 @@ export function prepareSnippet(source: string, meta: string) {
     for (let i = start; i <= Math.min(end, source.split("\n").length); i++)
       highlighted.add(i);
   }
-  const lines = source.split("\n").map((text, index) => ({
-    text: diff && /^[ +\-]/.test(text) ? text.slice(1) : text,
-    kind: (diff && text.startsWith("+")
-      ? "added"
-      : diff && text.startsWith("-")
-        ? "removed"
-        : "context") as "added" | "removed" | "context",
-    highlighted: highlighted.has(index + 1),
-  }));
+  const lines = source.split("\n").map((raw, index) => {
+    const { text, callout } = parseCallout(raw);
+    return {
+      text: diff && /^[ +\-]/.test(text) ? text.slice(1) : text,
+      kind: (diff && text.startsWith("+")
+        ? "added"
+        : diff && text.startsWith("-")
+          ? "removed"
+          : "context") as "added" | "removed" | "context",
+      highlighted: highlighted.has(index + 1),
+      ...(callout === undefined ? {} : { callout }),
+    };
+  });
+  const hasCallout = lines.some((line) => "callout" in line);
   return {
     lines,
     copy: diff
@@ -74,6 +81,8 @@ export function prepareSnippet(source: string, meta: string) {
           .filter((line) => line.kind !== "removed")
           .map((line) => line.text)
           .join("\n")
-      : source,
+      : hasCallout
+        ? lines.map((line) => line.text).join("\n")
+        : source,
   };
 }
