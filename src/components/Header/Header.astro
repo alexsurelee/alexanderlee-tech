@@ -32,6 +32,7 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 	</nav>
 </header>
 <script>
+	import { prefetch } from 'astro:prefetch';
 	import { setPath, wireUp } from 'button-sounds';
 
 	// Serve the sprite from this site instead of the package's default CDN.
@@ -44,6 +45,49 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 		cleanups.forEach((cleanup) => cleanup());
 		cleanups = Array.from(document.querySelectorAll<HTMLElement>('.internal-links a'), (tab) =>
 			wireUp(tab, 'mx-master-3', { pitchVariation: 0.1 }),
+		);
+	});
+
+	// Start fetching a tab's page on press rather than on release. Hover has
+	// usually prefetched it already, but touch screens never hover.
+	document.addEventListener('pointerdown', (event) => {
+		if (event.button !== 0 || !(event.target instanceof Element)) return;
+		const tab = event.target.closest<HTMLAnchorElement>('.internal-links a');
+		if (tab) prefetch(tab.href, { ignoreSlowConnection: true });
+	});
+
+	// Matches the first path segment the same way HeaderLink marks a tab active.
+	function tabFor(pathname: string) {
+		const href = '/' + (pathname.match(/[^/]+/)?.[0] ?? '');
+		return document.querySelector<HTMLAnchorElement>(`.internal-links a[href="${href}"]`);
+	}
+
+	// Move the highlight as soon as a navigation starts instead of when the new
+	// page arrives, so a slow network still gives immediate feedback.
+	document.addEventListener('astro:before-preparation', (event) => {
+		const current = document.querySelector<HTMLAnchorElement>('.internal-links a.active');
+		const next = tabFor(event.to.pathname);
+		if (next === current) return;
+
+		const from = current?.querySelector('.tab-highlight')?.getBoundingClientRect();
+		current?.classList.remove('active');
+		current?.removeAttribute('aria-current');
+		if (!next) return;
+		next.classList.add('active');
+		next.setAttribute('aria-current', 'page');
+
+		const highlight = next.querySelector<HTMLElement>('.tab-highlight');
+		if (!from || !highlight || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const to = highlight.getBoundingClientRect();
+		highlight.animate(
+			[
+				{
+					transformOrigin: 'left',
+					transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})`,
+				},
+				{ transformOrigin: 'left', transform: 'none' },
+			],
+			{ duration: 140, easing: 'ease-in-out' },
 		);
 	});
 </script>
