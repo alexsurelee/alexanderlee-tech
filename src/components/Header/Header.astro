@@ -31,6 +31,22 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 		</div>
 	</nav>
 </header>
+<script>
+	import { setPath, wireUp } from 'button-sounds';
+
+	// Serve the sprite from this site instead of the package's default CDN.
+	setPath('/sounds/');
+
+	let cleanups: Array<() => void> = [];
+
+	// The client router swaps the header on every navigation, so rewire each time.
+	document.addEventListener('astro:page-load', () => {
+		cleanups.forEach((cleanup) => cleanup());
+		cleanups = Array.from(document.querySelectorAll<HTMLElement>('.internal-links a'), (tab) =>
+			wireUp(tab, 'ergo-mx', { pitchVariation: 0.1 }),
+		);
+	});
+</script>
 <style>
 	/* Reuse the preloaded font without flashing a fallback in the site title. */
 	@font-face {
