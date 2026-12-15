@@ -14,19 +14,19 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 		<div class="internal-links">
 			<HeaderLink href="/">
 				<span class="tab-highlight" aria-hidden="true"></span>
-				<span class="tab-label" style="view-transition-name: header-home">Home</span>
+				<span class="tab-label" style="view-transition-name: header-home">contents</span>
 			</HeaderLink>
 			<HeaderLink href="/blog" data-astro-prefetch="hover">
 				<span class="tab-highlight" aria-hidden="true"></span>
-				<span class="tab-label" style="view-transition-name: header-blog">Blog</span>
+				<span class="tab-label" style="view-transition-name: header-blog">blog</span>
 			</HeaderLink>
 			<HeaderLink href="/about" data-astro-prefetch="hover">
 				<span class="tab-highlight" aria-hidden="true"></span>
-				<span class="tab-label" style="view-transition-name: header-about">About</span>
+				<span class="tab-label" style="view-transition-name: header-about">about</span>
 			</HeaderLink>
 			<HeaderLink href="/artefacts" data-astro-prefetch="hover">
 				<span class="tab-highlight" aria-hidden="true"></span>
-				<span class="tab-label" style="view-transition-name: header-artefacts">Artefacts</span>
+				<span class="tab-label" style="view-transition-name: header-artefacts">artefacts</span>
 			</HeaderLink>
 		</div>
 	</nav>
@@ -104,7 +104,8 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 	header {
 		width: min(var(--site-width), calc(100% - 3rem));
 		margin-inline: auto;
-		border-bottom: 1px solid var(--rule);
+		/* A book's running head: two thin rules rather than one hairline. */
+		border-bottom: 3px double var(--ink);
 	}
 	nav {
 		display: flex;
@@ -123,33 +124,35 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 	.internal-links :global(a) {
 		position: relative;
 		isolation: isolate;
-		font: 0.75rem/1.5 var(--font-mono);
-		padding: 0.7rem 0.8rem;
+		font: 1.05rem/1.5 var(--font-body);
+		font-variant: small-caps;
+		letter-spacing: 0.12em;
+		padding: 0.55rem 0.7rem;
 		min-height: 44px;
-		border-radius: 2px;
-		color: var(--muted);
-	}
-	.internal-links :global(a.active) {
 		color: var(--ink);
+	}
+	/* The current section is picked out in the second ink. */
+	.internal-links :global(a.active) {
+		color: var(--rubric);
 	}
 	.tab-highlight {
 		position: absolute;
-		inset: 0;
+		inset: auto 0.7rem 0.35rem;
+		height: 1px;
 		z-index: -1;
-		border-radius: inherit;
 		pointer-events: none;
 	}
 	.internal-links :global(a.active) .tab-highlight {
-		background: var(--highlight);
+		background: var(--rubric);
 		view-transition-name: header-tab;
 	}
 	@media (hover: hover) {
-		a:hover, .internal-links :global(a:hover) { color: var(--accent); }
+		a:hover, .internal-links :global(a:hover) { color: var(--rubric); }
 	}
 	@media (max-width: 600px) {
 		header { width: calc(100% - 2.5rem); }
 		nav { align-items: flex-start; flex-direction: column; gap: 0.25rem; }
-		.internal-links { margin-left: -0.8rem; }
+		.internal-links { margin-left: -0.7rem; flex-wrap: wrap; }
 	}
 </style>
 

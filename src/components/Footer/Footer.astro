@@ -3,18 +3,26 @@ const today = new Date();
 ---
 
 <footer>
-	&copy; {today.getFullYear()} Alexander Lee. All rights reserved.
+	<span>&copy; {today.getFullYear()} Alexander Lee. All rights reserved.</span>
+	<span class="fleuron" aria-hidden="true">✠</span>
+	<span>Auckland, New Zealand</span>
 </footer>
 <style>
 	footer {
 		width: min(var(--site-width), calc(100% - 3rem));
 		margin-inline: auto;
 		padding-block: 1.5rem 2.5rem;
-		border-top: 1px solid var(--rule);
+		border-top: 3px double var(--ink);
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
 		color: var(--muted);
 		font: 0.7rem/1.8 var(--font-mono);
 	}
+	.fleuron { color: var(--rubric); }
 	@media (max-width: 600px) {
-		footer { width: calc(100% - 2.5rem); }
+		footer { width: calc(100% - 2.5rem); flex-direction: column; }
+		.fleuron { display: none; }
 	}
 </style>

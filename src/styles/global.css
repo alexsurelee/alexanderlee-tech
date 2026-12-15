@@ -72,6 +72,8 @@
 	--surface: #f1eadc;
 	--highlight: #f4e9c7;
 	--accent: #805514;
+	--rubric: #a8331c;
+	--rubric-faint: #e6dcc5;
 	--content-width: 720px;
 	--site-width: 960px;
 	color-scheme: light dark;
@@ -85,6 +87,8 @@
 		--surface: #252725;
 		--highlight: #403b28;
 		--accent: #e4bd79;
+		--rubric: #e0866f;
+		--rubric-faint: #3a372f;
 	}
 }
 * {
@@ -93,6 +97,8 @@
 html {
 	background: var(--paper);
 	scroll-padding-top: 2rem;
+	/* Reserve the scrollbar's space so short and long pages line up. */
+	scrollbar-gutter: stable;
 	/* Keep the header's link boxes live during page transitions. */
 	view-transition-name: none;
 }

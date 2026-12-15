@@ -1,8 +1,36 @@
 ---
+import { getVisiblePosts } from '../blog/posts.server';
+import crest from '../assets/brand/crest.svg?url';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
 import Footer from '../components/Footer/Footer.astro';
 import Header from '../components/Header/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+
+// The home page reads like the front of a book: a title page, then a table of
+// contents. Posts are chapters, numbered in the order they were published.
+const RECENT_CHAPTERS = 6;
+
+const posts = await getVisiblePosts();
+const published = posts
+	.filter((post) => post.data.status === 'published')
+	.sort((a, b) => (a.data.publishedDate?.valueOf() ?? 0) - (b.data.publishedDate?.valueOf() ?? 0));
+const chapterOf = new Map(published.map((post, index) => [post.id, index + 1]));
+
+const chapters = posts.slice(0, RECENT_CHAPTERS).map((post) => ({
+	href: `/blog/${post.id}/`,
+	title: post.data.title,
+	number: chapterOf.get(post.id),
+	date: post.data.publishedDate ?? post.data.createdDate,
+}));
+
+const thisYear = new Date().getFullYear();
+function folio(date: Date) {
+	return date.toLocaleDateString('en-NZ', {
+		day: 'numeric',
+		month: 'short',
+		year: date.getFullYear() === thisYear ? undefined : 'numeric',
+	});
+}
 ---
 
 <!doctype html>
@@ -12,12 +40,211 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 	</head>
 	<body>
 		<Header />
-		<main>
-			<p>Most of what’s here lives on the <a href="/blog/">blog</a>.¹</p>
-			<p>I've also got a set of <a href="/artefacts">artefacts</a> used for open source PRs, but these aren't great to browse.</p>
-			<p>You can also <a href="/about/">read more about me</a> or <a href="/rss.xml">subscribe via RSS</a>.</p>
-			<p>¹ but not much yet, I'm just building the thing.</p>
+		<main class="book">
+			<section class="title-page">
+				<img class="crest" src={crest} alt="" width="120" height="120" />
+				<h1>{SITE_TITLE}</h1>
+				<div class="fleurons" aria-hidden="true">❧ ❧ ❧</div>
+			</section>
+
+			<div class="spread">
+				<div class="epigraph">
+					<p class="lede">
+						<span class="rubric-caps">Most of what’s here</span> lives on the <a href="/blog/">blog</a>.
+						Writings primarily include approaches to engineering and thoughts on the industry.
+					</p>
+					<p class="byline">
+						<a href="/rss.xml">Subscribe via RSS</a>
+					</p>
+				</div>
+
+				<nav class="toc" aria-labelledby="toc-heading">
+					<h2 id="toc-heading">table of contents</h2>
+
+					<a class="entry" href="/about/">
+						<span class="name">Preface</span>
+						<span class="gloss">About me</span>
+						<span class="leader" aria-hidden="true"></span>
+						<span class="folio">i</span>
+					</a>
+
+					<div class="part">
+						<span class="part-label">part i</span>
+						<span class="part-title">The blog</span>
+					</div>
+					<ol class="chapters">
+						{chapters.length === 0 ? (
+							<li class="entry chapter pending">
+								<span class="title"><span class="number">ch. 1</span>Not much yet, I’m just building the thing.</span>
+							</li>
+						) : (
+							chapters.map((chapter) => (
+								<li>
+									<a class="entry chapter" href={chapter.href}>
+										<span class="title"><span class="number">{chapter.number ? `ch. ${chapter.number}` : 'draft'}</span>{chapter.title}</span>
+										<span class="leader" aria-hidden="true"></span>
+										<time class="folio" datetime={chapter.date.toISOString()}>{folio(chapter.date)}</time>
+									</a>
+								</li>
+							))
+						)}
+					</ol>
+					<a class="all-chapters" href="/blog/">all chapters →</a>
+
+					<div class="part">
+						<span class="part-label">back matter</span>
+					</div>
+					<a class="entry" href="/artefacts/">
+						<span class="name">Appendix A</span>
+						<span class="gloss">Artefacts for open source PRs</span>
+						<span class="leader" aria-hidden="true"></span>
+						<span class="folio">A</span>
+					</a>
+					<a class="entry" href="/colophon/">
+						<span class="name">Colophon</span>
+						<span class="gloss">How this site is made</span>
+						<span class="leader" aria-hidden="true"></span>
+						<span class="folio">✠</span>
+					</a>
+				</nav>
+			</div>
 		</main>
 		<Footer />
 	</body>
 </html>
+
+<style>
+	/* The front of the book spreads across the full site width, like the
+	   header and footer, so the lede and the contents can sit side by side. */
+	main.book {
+		width: min(var(--site-width), calc(100% - 3rem));
+		padding-block: 0 clamp(3rem, 8vw, 5.5rem);
+	}
+	a { color: var(--ink); text-decoration: none; }
+	@media (hover: hover) {
+		a:hover { color: var(--rubric); }
+	}
+
+	/* Title page */
+	.title-page {
+		text-align: center;
+		padding-block: clamp(3rem, 8vw, 4.5rem) 0.5rem;
+	}
+	.crest {
+		display: block;
+		width: 120px;
+		height: 120px;
+		margin: 0 auto 1.25rem;
+		border-radius: 0;
+	}
+	.title-page h1 { margin: 0; }
+	.fleurons {
+		margin: 1.9rem -0.8em 0 0;
+		color: var(--rubric);
+		/* The trailing letter space is pulled back so the row centres. */
+		letter-spacing: 0.8em;
+	}
+
+	/* Lede beside the contents */
+	.spread {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2.5rem 4rem;
+		padding-top: 3rem;
+	}
+	.epigraph { flex: 1 1 200px; min-width: 0; }
+	.toc { flex: 999 1 520px; min-width: 0; line-height: 1.45; }
+	.lede { margin: 0; font-size: 1.05rem; line-height: 1.6; }
+	.lede a { color: var(--rubric); }
+	.rubric-caps,
+	.toc h2,
+	.part-label,
+	.number,
+	.all-chapters {
+		font-variant: small-caps;
+		color: var(--rubric);
+	}
+	.rubric-caps { letter-spacing: 0.06em; }
+	.byline {
+		margin: 1.1rem 0 0;
+		font: 0.65rem/1.8 var(--font-mono);
+		color: var(--muted);
+	}
+	.byline a {
+		color: var(--rubric);
+		border-bottom: 1px solid currentColor;
+	}
+
+	/* Table of contents */
+	.toc h2 {
+		margin: 0 0 1.1rem;
+		font-weight: 400;
+		font-size: 1rem;
+		letter-spacing: 0.24em;
+	}
+	.entry {
+		display: flex;
+		/* Leaders and folios sit on the last line when a title wraps. */
+		align-items: last baseline;
+		gap: 0.75rem;
+		padding-block: 0.6rem;
+		min-height: 44px;
+	}
+	.name { font-style: italic; }
+	.gloss { color: var(--muted); font-size: 0.8em; }
+	.leader {
+		flex: 1 1 1.5rem;
+		min-width: 1.5rem;
+		border-bottom: 2px dotted var(--rule);
+		transform: translateY(-0.3em);
+	}
+	.folio {
+		font: 0.65rem/1 var(--font-mono);
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	.part {
+		display: flex;
+		align-items: baseline;
+		gap: 0.9rem;
+		margin: 1.6rem 0 0.4rem;
+	}
+	.part-label { font-size: 0.85rem; letter-spacing: 0.18em; }
+	.part-title { font-style: italic; font-size: 0.9rem; color: var(--muted); }
+	.chapters { list-style: none; margin: 0; padding: 0; }
+	.chapter { border-top: 1px solid var(--rubric-faint); padding-block: 0.75rem; }
+	/* The chapter number hangs in the margin of the title's first line, so
+	   wrapped titles indent beneath it and the leader follows the last line. */
+	.chapter { --number-width: 3.75rem; }
+	.chapter .title {
+		flex: 0 1 auto;
+		min-width: 0;
+		padding-left: var(--number-width);
+		text-indent: calc(-1 * var(--number-width));
+	}
+	.number {
+		display: inline-block;
+		width: var(--number-width);
+		text-indent: 0;
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+	}
+	.pending .number { font-style: normal; }
+	.pending .title { font-style: italic; color: var(--muted); }
+	.all-chapters {
+		display: block;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--rubric-faint);
+		font-size: 0.8rem;
+		letter-spacing: 0.14em;
+	}
+	@media (hover: hover) {
+		a.entry:hover .leader { border-color: var(--rubric); }
+	}
+
+	@media (max-width: 600px) {
+		main.book { width: calc(100% - 2.5rem); }
+		.gloss { display: none; }
+		.chapter { --number-width: 3rem; }
+	}
+</style>

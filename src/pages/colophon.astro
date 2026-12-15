@@ -1,0 +1,28 @@
+---
+import BaseHead from '../components/BaseHead/BaseHead.astro';
+import Footer from '../components/Footer/Footer.astro';
+import Header from '../components/Header/Header.astro';
+import { SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+	<BaseHead title={`Colophon | ${SITE_TITLE}`} description="How alexanderlee.tech is made." />
+</head>
+<body>
+<Header />
+<main class="prose">
+	<h1>Colophon</h1>
+	<p>Body text is set in Charter, with code and small print in <span class="specimen-mono">Berkeley Mono</span>. The site is printed in two inks: black for the text, and <span class="specimen-red">red</span> for navigational elements.</p>
+	<p>It is built with <a href="https://astro.build">Astro</a>, with a little Svelte where things need to move, and served from Cloudflare.</p>
+</main>
+<Footer />
+</body>
+</html>
+
+<style>
+	/* Each name is shown in what it names. */
+	.specimen-mono { font-family: var(--font-mono); font-size: 0.85em; }
+	.specimen-red { color: var(--rubric); }
+</style>
