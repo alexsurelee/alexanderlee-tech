@@ -57,27 +57,29 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 	});
 
 	// Matches the first path segment the same way HeaderLink marks a tab active.
-	function tabFor(pathname: string) {
+	function tabFor(nav: HTMLElement, pathname: string) {
 		const href = '/' + (pathname.match(/[^/]+/)?.[0] ?? '');
-		return document.querySelector<HTMLAnchorElement>(`.internal-links a[href="${href}"]`);
+		return nav.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
 	}
 
-	// Move the highlight as soon as a navigation starts instead of when the new
-	// page arrives, so a slow network still gives immediate feedback.
-	document.addEventListener('astro:before-preparation', (event) => {
-		const current = document.querySelector<HTMLAnchorElement>('.internal-links a.active');
-		const next = tabFor(event.to.pathname);
-		if (next === current) return;
+	// The server-rendered `active` class and aria-current always describe the page
+	// that is actually showing, and nothing here changes them. While a navigation is
+	// in flight the tabs instead show its destination through `data-pending`, which
+	// overrides `active` in the styles. A finished navigation swaps in a fresh header
+	// without it, so the pending state only lives as long as this page is leaving.
+	function showPending(pathname: string) {
+		const nav = document.querySelector<HTMLElement>('.internal-links');
+		if (!nav) return;
+		const shown = nav.querySelector(nav.hasAttribute('data-pending') ? 'a[data-pending]' : 'a.active');
+		const from = shown?.querySelector('.tab-highlight')?.getBoundingClientRect();
 
-		const from = current?.querySelector('.tab-highlight')?.getBoundingClientRect();
-		current?.classList.remove('active');
-		current?.removeAttribute('aria-current');
-		if (!next) return;
-		next.classList.add('active');
-		next.setAttribute('aria-current', 'page');
+		nav.querySelector('a[data-pending]')?.removeAttribute('data-pending');
+		nav.setAttribute('data-pending', '');
+		const next = tabFor(nav, pathname);
+		next?.setAttribute('data-pending', '');
 
-		const highlight = next.querySelector<HTMLElement>('.tab-highlight');
-		if (!from || !highlight || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const highlight = next?.querySelector<HTMLElement>('.tab-highlight');
+		if (!from || !highlight || next === shown || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const to = highlight.getBoundingClientRect();
 		highlight.animate(
 			[
@@ -89,7 +91,22 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 			],
 			{ duration: 140, easing: 'ease-in-out' },
 		);
-	});
+	}
+
+	function clearPending() {
+		for (const el of document.querySelectorAll('.internal-links [data-pending], .internal-links[data-pending]')) {
+			el.removeAttribute('data-pending');
+		}
+	}
+
+	// Show the destination as soon as a navigation starts instead of when the new
+	// page arrives, so a slow network still gives immediate feedback.
+	document.addEventListener('astro:before-preparation', (event) => showPending(event.to.pathname));
+
+	// When the page is left any other way than a router swap (a link that isn't a
+	// page, like /rss.xml, or a fallback to a full load), drop the pending state so a
+	// copy kept in the back-forward cache comes back showing its own section.
+	window.addEventListener('pagehide', clearPending);
 </script>
 <style>
 	/* Reuse the preloaded font without flashing a fallback in the site title. */
@@ -131,8 +148,9 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 		min-height: 44px;
 		color: var(--ink);
 	}
-	/* The current section is picked out in the second ink. */
-	.internal-links :global(a.active) {
+	/* The current section, or the one being navigated to, is picked out in the second ink. */
+	.internal-links:not([data-pending]) :global(a.active),
+	.internal-links :global(a[data-pending]) {
 		color: var(--rubric);
 	}
 	.tab-highlight {
@@ -142,7 +160,8 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 		z-index: -1;
 		pointer-events: none;
 	}
-	.internal-links :global(a.active) .tab-highlight {
+	.internal-links:not([data-pending]) :global(a.active) .tab-highlight,
+	.internal-links :global(a[data-pending]) .tab-highlight {
 		background: var(--rubric);
 		view-transition-name: header-tab;
 	}
