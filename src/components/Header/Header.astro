@@ -43,7 +43,7 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 	document.addEventListener('astro:page-load', () => {
 		cleanups.forEach((cleanup) => cleanup());
 		cleanups = Array.from(document.querySelectorAll<HTMLElement>('.internal-links a'), (tab) =>
-			wireUp(tab, 'ergo-mx', { pitchVariation: 0.1 }),
+			wireUp(tab, 'mx-master-3', { pitchVariation: 0.1 }),
 		);
 	});
 </script>
