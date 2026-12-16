@@ -1,39 +1,56 @@
 import { z } from 'astro/zod';
 
 // Reject absent/null dates rather than coercing them to an epoch timestamp.
-const date = z.union([z.string().min(1), z.date()]).pipe(z.coerce.date());
-const fields = {
+export const date = z.union([z.string().min(1), z.date()]).pipe(z.coerce.date());
+
+interface Dated {
+  status: 'draft' | 'published';
+  createdDate: Date;
+  publishedDate?: Date;
+  updatedDate?: Date;
+}
+
+/**
+ * The draft/published states shared by every collection with publication
+ * dates. `shape` adds the collection's own fields to both states.
+ */
+export function publicationSchema<Shape extends z.ZodRawShape>(shape: Shape) {
+  const dates = { createdDate: date, updatedDate: date.optional() };
+  return z.discriminatedUnion('status', [
+    z.object({
+      ...shape,
+      ...dates,
+      status: z.literal('draft'),
+      publishedDate: z.never().optional(),
+    }),
+    z.object({
+      ...shape,
+      ...dates,
+      status: z.literal('published'),
+      publishedDate: date,
+    }),
+  ]).superRefine((value, context) => {
+    // Generic shapes hide the shared fields from TypeScript; both states have them.
+    const entry = value as unknown as Dated;
+    if (entry.status === 'published' && entry.publishedDate! < entry.createdDate) {
+      context.addIssue({
+        code: 'custom', path: ['publishedDate'],
+        message: 'Publication cannot precede creation.',
+      });
+    }
+    const latest = entry.status === 'published' ? entry.publishedDate! : entry.createdDate;
+    if (entry.updatedDate && entry.updatedDate < latest) {
+      context.addIssue({
+        code: 'custom', path: ['updatedDate'],
+        message: 'An update cannot precede creation or publication.',
+      });
+    }
+  });
+}
+
+export const blogPostSchema = publicationSchema({
   title: z.string(),
   description: z.string(),
-  createdDate: date,
-  updatedDate: date.optional(),
-};
-
-export const blogPostSchema = z.discriminatedUnion('status', [
-  z.object({
-    ...fields,
-    status: z.literal('draft'),
-    publishedDate: z.never().optional(),
-  }),
-  z.object({
-    ...fields,
-    status: z.literal('published'),
-    publishedDate: date,
-  }),
-]).superRefine((post, context) => {
-  if (post.status === 'published' && post.publishedDate < post.createdDate) {
-    context.addIssue({
-      code: 'custom', path: ['publishedDate'],
-      message: 'Publication cannot precede creation.',
-    });
-  }
-  const latest = post.status === 'published' ? post.publishedDate : post.createdDate;
-  if (post.updatedDate && post.updatedDate < latest) {
-    context.addIssue({
-      code: 'custom', path: ['updatedDate'],
-      message: 'An update cannot precede creation or publication.',
-    });
-  }
 });
 
 export type BlogPost = z.infer<typeof blogPostSchema>;
