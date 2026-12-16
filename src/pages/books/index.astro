@@ -1,0 +1,248 @@
+---
+import { getVisibleReviews } from '../../books/reviews.server';
+import { readLabel, spineSize } from '../../books/review';
+import BaseHead from '../../components/BaseHead/BaseHead.astro';
+import Footer from '../../components/Footer/Footer.astro';
+import Header from '../../components/Header/Header.astro';
+import { SITE_TITLE } from '../../consts';
+
+// One spine per reviewed book, most recently read on the left. Rows wrap onto
+// further shelves as the width allows; there is no script.
+const reviews = await getVisibleReviews();
+const spines = reviews.map((review) => {
+	const { book } = review.data;
+	const { width, height } = spineSize(book);
+	return {
+		href: `/books/${review.id}/`,
+		title: book.title,
+		author: book.authors.join(', '),
+		verdict: review.data.verdict,
+		read: readLabel(review.data.read),
+		draft: review.data.status === 'draft',
+		style: `--w: ${width}; --h: ${height}; --cloth: ${book.spineColour}; --cloth-ink: ${book.spineText}`,
+	};
+});
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Books | ${SITE_TITLE}`} description="Book reviews by Alexander Lee, shelved most recently read first." />
+	</head>
+	<body>
+		<Header />
+		<main class="books">
+			<header class="shelf-heading">
+				<h1>The shelf</h1>
+				<p class="standfirst">Books I’ve read and reviewed, the most recent on the left.</p>
+			</header>
+
+			{spines.length === 0 ? (
+				<div class="shelf empty">
+					<p>Nothing on the shelf yet.</p>
+				</div>
+			) : (
+				<ol class="shelf" aria-label="Reviewed books, most recently read first">
+					{spines.map((spine) => (
+						<li class="slot">
+							<a class:list={['spine-link', { draft: spine.draft }]} href={spine.href} style={spine.style}>
+								<span class="spine">
+									<span class="spine-text">
+										<span class="spine-title">{spine.title}</span>
+										<span class="spine-author">{spine.author}</span>
+									</span>
+								</span>
+								<span class="caption">
+									{spine.draft && <span class="caption-draft">Draft · </span>}
+									<span class="caption-verdict">{spine.verdict || 'No verdict yet.'}</span>
+									<span class="caption-read">Read {spine.read}</span>
+								</span>
+							</a>
+						</li>
+					))}
+				</ol>
+			)}
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	main.books { width: min(var(--site-width), calc(100% - 3rem)); }
+
+	.shelf-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 1.75rem;
+		margin-bottom: 2.5rem;
+	}
+	.shelf-heading h1 {
+		font: 400 56px/1.05 var(--font-body);
+		letter-spacing: -0.03em;
+		margin: 0;
+	}
+	.standfirst {
+		flex: 1 1 16rem;
+		margin: 0;
+		font-style: italic;
+		color: var(--muted);
+	}
+
+	/*
+	 * Every slot is the same height, so each wrapped row is one shelf. The
+	 * boards are a background repeated once per row: an 18px board, its 6px
+	 * front edge, then a soft shadow, starting at the foot of each row.
+	 */
+	.shelf {
+		--headroom: 26px;
+		--spine-max: 220px;
+		--slot: calc(var(--headroom) + var(--spine-max));
+		--gap: 56px;
+		/* The gap must clear the board and its shadow (40px) plus the top padding. */
+		--pad: 1rem;
+		list-style: none;
+		margin: 0;
+		padding: var(--pad) var(--pad) calc(var(--gap) - 8px);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		column-gap: 6px;
+		row-gap: var(--gap);
+		background:
+			linear-gradient(to bottom,
+				#8b6a3e 0 18px,
+				#6e5330 18px 24px,
+				rgb(60 40 10 / 0.28) 24px,
+				rgb(60 40 10 / 0) 40px)
+			0 calc(var(--pad) + var(--slot)) / 100% calc(var(--slot) + var(--gap)) repeat-y,
+			#f1eadc;
+		border-radius: 2px;
+	}
+	@media (prefers-color-scheme: dark) {
+		.shelf { background-color: var(--surface); }
+	}
+	.empty { padding-bottom: calc(var(--gap) + 1rem); color: var(--muted); font-style: italic; }
+	.empty p { margin: 0; }
+
+	.slot {
+		display: flex;
+		align-items: flex-end;
+		height: var(--slot);
+	}
+
+	/* The link stays put; the spine inside it lifts, so the caption can anchor to the link. */
+	.spine-link {
+		position: relative;
+		display: flex;
+		text-decoration: none;
+	}
+	.spine {
+		display: flex;
+		justify-content: center;
+		width: calc(var(--w) * 1px);
+		height: calc(var(--spine-max) * var(--h) / 100);
+		padding-block: 0.7rem;
+		background: var(--cloth);
+		color: var(--cloth-ink);
+		border-radius: 3px 3px 0 0;
+		box-shadow: inset 3px 0 0 rgb(255 255 255 / 0.12), inset -4px 0 0 rgb(0 0 0 / 0.14);
+		font-size: clamp(10px, calc(var(--w) * 0.36px), 13.5px);
+		line-height: 1.1;
+		transition: transform 180ms ease-out;
+	}
+
+	/* Spine lettering runs up the spine. */
+	.spine-text {
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+		display: flex;
+		justify-content: space-between;
+		gap: 0.9em;
+		max-height: 100%;
+		min-height: 0;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+	.spine-title { overflow: hidden; text-overflow: ellipsis; min-height: 0; }
+	.spine-author {
+		flex-shrink: 0;
+		max-height: 45%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 0.85em;
+		font-variant: small-caps;
+		letter-spacing: 0.08em;
+		opacity: 0.85;
+	}
+	/* The verdict, shown above a lifted spine. */
+	.caption {
+		position: absolute;
+		bottom: calc(100% + 28px);
+		left: 50%;
+		z-index: 2;
+		width: max-content;
+		max-width: min(15rem, calc(100vw - 3rem));
+		padding: 0.55rem 0.75rem;
+		background: var(--ink);
+		color: var(--paper);
+		border-radius: 2px;
+		box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.5);
+		font-size: 0.75rem;
+		line-height: 1.45;
+		text-align: left;
+		white-space: normal;
+		translate: -50% 4px;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition: opacity 180ms ease-out, translate 180ms ease-out, visibility 0s linear 180ms;
+	}
+	.caption-verdict { font-style: italic; }
+	.caption-draft { color: var(--rubric-faint); }
+	.caption-read {
+		display: block;
+		margin-top: 0.3rem;
+		font: 0.6rem/1.4 var(--font-mono);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		opacity: 0.75;
+	}
+
+	/* :hover also covers touch: the first tap shows the caption, the next follows the link. */
+	.spine-link:is(:hover, :focus-visible) .spine { transform: translateY(-18px); }
+	.spine-link:is(:hover, :focus-visible) .caption {
+		opacity: 1;
+		visibility: visible;
+		translate: -50% 0;
+		transition-delay: 0s;
+	}
+	.spine-link:focus-visible { outline: none; }
+	.spine-link:focus-visible .spine { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+	/* Keep captions on screen: those near the ends of a row open inward when anchor positioning allows. */
+	@supports (position-area: top) {
+		.slot { anchor-scope: --spine; }
+		.spine-link { anchor-name: --spine; }
+		.caption {
+			position: fixed;
+			position-anchor: --spine;
+			position-area: top;
+			bottom: auto;
+			left: auto;
+			margin-bottom: 28px;
+			translate: 0 4px;
+		}
+		.spine-link:is(:hover, :focus-visible) .caption { translate: 0 0; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.spine, .caption { transition: none; }
+	}
+
+	@media (max-width: 600px) {
+		main.books { width: calc(100% - 2.5rem); }
+		.shelf-heading h1 { font-size: 44px; }
+		.shelf { --spine-max: 180px; }
+	}
+</style>
