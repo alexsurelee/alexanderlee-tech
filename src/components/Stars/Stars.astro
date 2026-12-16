@@ -1,0 +1,39 @@
+---
+interface Props {
+	/** Out of five, in half stars. */
+	rating: number;
+}
+
+const { rating } = Astro.props;
+const star = 'M12 2.6l2.83 6.07 6.65.78-4.92 4.55 1.31 6.57L12 17.27l-5.87 3.3 1.31-6.57-4.92-4.55 6.65-.78z';
+---
+
+<span class="stars" role="img" aria-label={`Rated ${rating} out of 5`} style={`--filled: ${(rating / 5) * 100}%`}>
+	{[0, 1].map((layer) => (
+		<span class:list={['row', { filled: layer === 1 }]} aria-hidden="true">
+			{Array.from({ length: 5 }, () => (
+				<svg viewBox="0 0 24 24" width="1em" height="1em"><path d={star} /></svg>
+			))}
+		</span>
+	))}
+</span>
+
+<style>
+	/* Two rows of stars: an outline row, and a filled row cut to the rating. */
+	.stars {
+		position: relative;
+		display: inline-flex;
+		font-size: 1.4rem;
+		line-height: 1;
+		color: var(--rubric);
+	}
+	.row { display: inline-flex; white-space: nowrap; }
+	.row svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
+	.filled {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: var(--filled);
+		overflow: hidden;
+	}
+	.filled svg { flex-shrink: 0; fill: currentColor; }
+</style>

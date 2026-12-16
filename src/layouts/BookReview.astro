@@ -1,0 +1,209 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { bookLinks } from '../books/links';
+import { readLabel } from '../books/review';
+import BaseHead from '../components/BaseHead/BaseHead.astro';
+import BookCover from '../components/BookCover/BookCover.astro';
+import Footer from '../components/Footer/Footer.astro';
+import FormattedDate from '../components/FormattedDate/FormattedDate.astro';
+import Header from '../components/Header/Header.astro';
+import Stars from '../components/Stars/Stars.astro';
+import CodeContent from '../components/code/CodeContent/CodeContent.astro';
+import FloatingFootnotes from '../components/footnotes/FloatingFootnotes/FloatingFootnotes.svelte';
+import { BOOK_LINKS, SITE_TITLE } from '../consts';
+import '../styles/code.css';
+import '../styles/footnotes.css';
+import '../styles/book.css';
+
+export interface ShelfNeighbour {
+	title: string;
+	href: string;
+}
+
+type Props = CollectionEntry<'reviews'>['data'] & {
+	previous?: ShelfNeighbour;
+	next?: ShelfNeighbour;
+};
+
+const { book, read, format, rating, verdict, links, status, createdDate, publishedDate, updatedDate, previous, next } = Astro.props;
+const outbound = bookLinks(BOOK_LINKS, book, links);
+const sponsored = outbound.some((link) => link.affiliate);
+const formats = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as const;
+const credits = { openlibrary: ['Open Library', 'https://openlibrary.org'], googlebooks: ['Google Books', 'https://books.google.com'] } as const;
+const description = verdict || `A review of ${book.title} by ${book.authors.join(', ')}.`;
+---
+
+<html lang="en">
+	<head>
+		<BaseHead title={`${book.title} | Books | ${SITE_TITLE}`} description={description} />
+		{status === 'draft' && <meta name="robots" content="noindex" />}
+	</head>
+
+	<body>
+		<Header />
+		<main class="review-page">
+			<article class="review">
+				<aside class="review-aside" aria-label="About the book">
+					<div class="review-cover">
+						<BookCover book={book} sizes="(max-width: 700px) 120px, 240px" eager />
+					</div>
+					<div class="colophon">
+						<p class="colophon-title">{book.title}</p>
+						{book.subtitle && <p class="colophon-subtitle">{book.subtitle}</p>}
+						<p class="colophon-authors">{book.authors.join(', ')}</p>
+						<dl>
+							{(book.publisher || book.year) && (
+								<div><dt>Published</dt><dd>{[book.publisher, book.year].filter(Boolean).join(', ')}</dd></div>
+							)}
+							{book.pages && <div><dt>Pages</dt><dd>{book.pages}</dd></div>}
+							<div><dt>Format</dt><dd>{formats[format]}</dd></div>
+							<div><dt>ISBN</dt><dd>{book.isbn}</dd></div>
+							<div><dt>Read</dt><dd>Read in {readLabel(read)}</dd></div>
+						</dl>
+						{outbound.length > 0 && (
+							<nav class="book-links" aria-label="Find this book">
+								<p class="book-links-label">Find it at</p>
+								<ul>
+									{outbound.map((link) => (
+										<li>
+											<a href={link.href} rel={link.affiliate ? 'sponsored noopener' : 'noopener'}>{link.label}</a>
+										</li>
+									))}
+								</ul>
+								{sponsored && <p class="disclosure">Some of these links earn a small commission.</p>}
+							</nav>
+						)}
+						<p class="credit">
+							Book details from {book.source.from.map((source, index) => (
+								<>{index > 0 && ' and '}<a href={credits[source][1]}>{credits[source][0]}</a></>
+							))}.
+						</p>
+					</div>
+				</aside>
+
+				<div class="review-main">
+					<header class="chapter-title review-title">
+						<p class="review-label">
+							{status === 'draft' ? <span class="review-draft">Draft · </span> : null}
+							<span>review</span>
+							<FormattedDate date={publishedDate ?? createdDate} />
+							{updatedDate && <span class="review-updated">Updated <FormattedDate date={updatedDate} /></span>}
+						</p>
+						<h1>{book.title}</h1>
+						{rating !== undefined && <Stars rating={rating} />}
+						{verdict && <p class="chapter-dek">{verdict}</p>}
+					</header>
+					<div class="prose review-body" data-article-body><CodeContent><slot /></CodeContent></div>
+					<nav class="chapter-nav" aria-label="Shelf">
+						{previous ? (
+							<a href={previous.href} rel="prev">
+								<span class="chapter-nav-label">← previous</span>
+								<span>{previous.title}</span>
+							</a>
+						) : <span />}
+						<a class="chapter-nav-label" href="/books/">the shelf</a>
+						{next ? (
+							<a href={next.href} rel="next" class="chapter-nav-next">
+								<span>{next.title}</span>
+								<span class="chapter-nav-label">next →</span>
+							</a>
+						) : <span />}
+					</nav>
+				</div>
+			</article>
+		</main>
+		<Footer />
+
+		<FloatingFootnotes client:load />
+	</body>
+</html>
+
+<style>
+	.review-page { width: min(var(--site-width), calc(100% - 3rem)); }
+
+	/* Two columns like the home page: the book on the left, the review on the right.
+	   The cover column also sets the height of a short review. */
+	.review {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 640px);
+		justify-content: center;
+		gap: 2rem 4rem;
+	}
+	.review-cover { width: 100%; font-size: 1.1rem; }
+
+	.colophon { margin-top: 1.75rem; }
+	.colophon p { margin: 0; }
+	.colophon-title {
+		font-variant: small-caps;
+		letter-spacing: 0.08em;
+		color: var(--rubric);
+		line-height: 1.3;
+	}
+	.colophon-subtitle { font-style: italic; font-size: 0.8rem; line-height: 1.4; color: var(--muted); margin-top: 0.2rem !important; }
+	.colophon-authors { font-size: 0.9rem; margin-top: 0.35rem !important; }
+	.colophon dl {
+		margin: 1rem 0 0;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--rubric-faint);
+		font-size: 0.8rem;
+		line-height: 1.5;
+	}
+	.colophon dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.5rem; padding-block: 0.15rem; }
+	.colophon dt,
+	.book-links-label {
+		font: 0.65rem/2 var(--font-mono);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.colophon dd { margin: 0; font-variant-numeric: lining-nums tabular-nums; }
+
+	.book-links { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--rubric-faint); }
+	.book-links ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.85rem; }
+	.book-links a { color: var(--rubric); text-decoration: none; display: inline-block; padding-block: 0.3rem; }
+	@media (hover: hover) {
+		.book-links a:hover { text-decoration: underline; }
+	}
+	.disclosure,
+	.credit { font-size: 0.7rem; line-height: 1.5; color: var(--muted); margin-top: 0.75rem !important; }
+	.credit a { color: inherit; }
+
+	.review-label {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.75rem;
+		margin: 0 0 0.75rem;
+		font-variant: small-caps;
+		letter-spacing: 0.2em;
+		font-size: 0.8rem;
+		color: var(--rubric);
+	}
+	.review-label :global(time) { letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; font-size: 0.65rem; }
+	.review-updated { font: 0.65rem var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+	.review-draft { color: var(--rubric); }
+	.review-title h1 { margin-bottom: 1rem; }
+	.review-title .chapter-dek { margin-top: 1.25rem; }
+	.review-title::after { margin-block: 2rem 2.25rem; }
+
+	/* Reviews are not chapters: no section numbers. */
+	.review-body > :global(h2)::before,
+	.review-body > :global(h3)::before { content: none; }
+
+	@media (max-width: 860px) {
+		.review { grid-template-columns: 200px minmax(0, 1fr); gap: 2rem 2.5rem; }
+	}
+	/* Phones: one column, a modest cover beside the colophon, then the review. */
+	@media (max-width: 700px) {
+		.review-page { width: calc(100% - 2.5rem); }
+		.review { grid-template-columns: minmax(0, 1fr); }
+		.review-aside {
+			display: grid;
+			grid-template-columns: 120px minmax(0, 1fr);
+			gap: 1.25rem;
+			align-items: start;
+		}
+		.review-cover { font-size: 0.8rem; }
+		.colophon { margin-top: 0; }
+	}
+</style>

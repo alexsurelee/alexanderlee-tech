@@ -1,0 +1,64 @@
+---
+import { coverSrc, coverSrcset } from '../../books/covers';
+import type { Book } from '../../books/review';
+import { COVERS_BASE_URL } from '../../consts';
+
+interface Props {
+	book: Book;
+	/** The `sizes` attribute for the cover's srcset. */
+	sizes: string;
+	eager?: boolean;
+}
+
+const { book, sizes, eager = false } = Astro.props;
+const { cover } = book;
+---
+
+{cover ? (
+	<picture class="book-cover">
+		<source type="image/avif" srcset={coverSrcset(COVERS_BASE_URL, cover, 'avif')} sizes={sizes} />
+		<source type="image/webp" srcset={coverSrcset(COVERS_BASE_URL, cover, 'webp')} sizes={sizes} />
+		<img
+			src={coverSrc(COVERS_BASE_URL, cover)}
+			width={cover.width}
+			height={cover.height}
+			alt={`Cover of ${book.title}`}
+			loading={eager ? 'eager' : 'lazy'}
+			decoding="async"
+		/>
+	</picture>
+) : (
+	// No cover image: set one in type, in the book's cloth colour.
+	<div class="book-cover typeset" style={`--cloth: ${book.spineColour}; --cloth-ink: ${book.spineText}`} role="img" aria-label={`${book.title} by ${book.authors.join(', ')}`}>
+		<span class="typeset-title" aria-hidden="true">{book.title}</span>
+		<span class="typeset-rule" aria-hidden="true"></span>
+		<span class="typeset-author" aria-hidden="true">{book.authors.join(' & ')}</span>
+	</div>
+)}
+
+<style>
+	.book-cover { display: block; }
+	.book-cover img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 1px 3px 3px 1px;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 10px 24px -12px rgb(40 30 10 / 0.45);
+	}
+	.typeset {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 1rem;
+		aspect-ratio: 2 / 3;
+		padding: 12% 12%;
+		background: var(--cloth);
+		color: var(--cloth-ink);
+		border-radius: 1px 3px 3px 1px;
+		box-shadow: inset 6px 0 0 rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.12), 0 10px 24px -12px rgb(40 30 10 / 0.45);
+		text-align: center;
+	}
+	.typeset-title { font-size: 1.15em; line-height: 1.2; text-wrap: balance; }
+	.typeset-rule { align-self: center; width: 30%; border-top: 1px solid currentColor; opacity: 0.6; }
+	.typeset-author { font-variant: small-caps; letter-spacing: 0.1em; font-size: 0.8em; }
+</style>
