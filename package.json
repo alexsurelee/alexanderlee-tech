@@ -12,6 +12,7 @@
   },
   "scripts": {
     "new:post": "node --import tsx scripts/new-post.ts",
+    "new:review": "node --env-file-if-exists=.env --import tsx scripts/new-review.ts",
     "dev": "astro dev",
     "typecheck": "astro check && svelte-check --tsconfig ./tsconfig.json",
     "build": "astro build",

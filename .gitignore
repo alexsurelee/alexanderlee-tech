@@ -34,3 +34,6 @@ pnpm-debug.log*
 # Licensed fonts must never be committed
 src/assets/fonts/berkeley-mono/
 **/BerkeleyMono*.woff2
+
+# book covers saved by `pnpm new:review`; production covers live in R2
+/.covers-cache/

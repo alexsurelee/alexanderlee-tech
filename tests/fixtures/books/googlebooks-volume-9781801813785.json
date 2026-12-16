@@ -1,0 +1,19 @@
+{
+  "_comment": "Shaped like a Books API v1 Volume resource (projection=full). The keyless API quota was exhausted when the Open Library fixtures were saved, so this one was written by hand; its values are for the tests, not facts about the book.",
+  "kind": "books#volume",
+  "id": "testVolumeId",
+  "volumeInfo": {
+    "title": "Layered Design for Ruby on Rails Applications",
+    "subtitle": "A subtitle from Google Books",
+    "authors": ["Vladimir Dementyev"],
+    "publisher": "Packt Publishing Ltd",
+    "publishedDate": "2023-08-30",
+    "pageCount": 298,
+    "dimensions": { "height": "23.50 cm", "width": "19.10 cm", "thickness": "1.60 cm" },
+    "imageLinks": {
+      "smallThumbnail": "http://books.google.com/books/content?id=testVolumeId&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+      "thumbnail": "http://books.google.com/books/content?id=testVolumeId&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api",
+      "medium": "http://books.google.com/books/content?id=testVolumeId&printsec=frontcover&img=1&zoom=3&edge=curl&source=gbs_api"
+    }
+  }
+}

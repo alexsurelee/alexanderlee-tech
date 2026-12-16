@@ -6,6 +6,7 @@ import { defineConfig } from "astro/config";
 import remarkCode from "./src/code/markdown.server.ts";
 import remarkAdmonitions from "./src/blog/admonitions.server.ts";
 import artefactsDev from "./src/integrations/artefacts-dev.ts";
+import coversDev from "./src/integrations/covers-dev.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -18,6 +19,7 @@ export default defineConfig({
       filter: (page) => !/^\/artefacts(?:\/|$)/.test(new URL(page).pathname),
     }),
     artefactsDev(),
+    coversDev(),
   ],
   markdown: {
     syntaxHighlight: false,
