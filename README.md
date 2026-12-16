@@ -75,6 +75,42 @@ adds Astro's image validation. Routes use `getVisiblePosts()` from
 the strict `getPublishedPosts()` query in every environment. The post layout
 handles both states without assigning a publication date to drafts.
 
+## Book reviews
+
+Reviews live in `src/content/reviews/`, one file per book, and appear on the
+shelf at `/books/`, on the home page (part II) and in the RSS feed as
+“Review: <title>”. They use the same draft and published states as blog posts.
+
+Start one from the ISBN of the edition you read:
+
+```sh
+pnpm new:review 9781526622426
+```
+
+The script fetches the book's details once, from Open Library first with gaps
+filled from Google Books, so builds never touch the network. It downloads the
+cover, resizes it to 200, 400 and 800 px WebP and AVIF (plus a JPEG for Open
+Graph), picks spine colours with at least 4.5:1 contrast, uploads the files to
+the R2 bucket under `covers/<isbn>/`, and writes a draft with the `book:` block
+filled in. Fill in `read` (`"2026-Q3"`), `format`, `rating` (half stars out of
+five), `verdict` and the review itself; `rating` and `verdict` are required to
+publish. Set `links.storygraph` to a StoryGraph book UUID to link straight to
+its page instead of a search.
+
+- `--no-upload` keeps covers in `.covers-cache/` only. The dev server serves that
+  folder at `/_covers`, which is where covers load from in development unless
+  `PUBLIC_COVERS_BASE_URL` is set. Builds load them from
+  `https://covers.alexanderlee.tech` (`COVERS_BASE_URL` in `src/consts.ts`).
+- `--refresh` re-fetches the `book:` block of an existing review and leaves
+  everything else in the file alone.
+- R2 credentials and an optional Google Books API key go in `.env`; see
+  `.env.example`. Google's keyless quota is shared and often exhausted, in
+  which case the script carries on with Open Library alone.
+
+Outbound links (Open Library, Bookshop.org, Goodreads, StoryGraph, and Amazon,
+disabled) are configured in one list, `BOOK_LINKS` in `src/consts.ts`.
+Affiliate links get `rel="sponsored"` and a disclosure line.
+
 ## Artefacts
 
 Add standalone `.html` documents to `public/artefacts/`. For example,

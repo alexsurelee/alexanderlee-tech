@@ -1,5 +1,7 @@
 ---
 import { getVisiblePosts } from '../blog/posts.server';
+import { readLabel } from '../books/review';
+import { getVisibleReviews } from '../books/reviews.server';
 import crest from '../assets/brand/crest.svg?url';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
 import Footer from '../components/Footer/Footer.astro';
@@ -7,8 +9,9 @@ import Header from '../components/Header/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 // The home page reads like the front of a book: a title page, then a table of
-// contents. Posts are chapters, numbered in the order they were published.
-const RECENT_CHAPTERS = 6;
+// contents. Posts are chapters, numbered in the order they were published;
+// part II lists the latest books from the shelf.
+const RECENT_ENTRIES = 4;
 
 const posts = await getVisiblePosts();
 const published = posts
@@ -16,11 +19,19 @@ const published = posts
 	.sort((a, b) => (a.data.publishedDate?.valueOf() ?? 0) - (b.data.publishedDate?.valueOf() ?? 0));
 const chapterOf = new Map(published.map((post, index) => [post.id, index + 1]));
 
-const chapters = posts.slice(0, RECENT_CHAPTERS).map((post) => ({
+const chapters = posts.slice(0, RECENT_ENTRIES).map((post) => ({
 	href: `/blog/${post.id}/`,
 	title: post.data.title,
 	number: chapterOf.get(post.id),
 	date: post.data.publishedDate ?? post.data.createdDate,
+}));
+
+const books = (await getVisibleReviews()).slice(0, RECENT_ENTRIES).map((review) => ({
+	href: `/books/${review.id}/`,
+	title: review.data.book.title,
+	author: review.data.book.authors.join(', '),
+	draft: review.data.status === 'draft',
+	read: readLabel(review.data.read),
 }));
 
 const thisYear = new Date().getFullYear();
@@ -52,6 +63,7 @@ function folio(date: Date) {
 					<p class="lede">
 						<span class="rubric-caps">Most of what’s here</span> lives on the <a href="/blog/">blog</a>.
 						Writings primarily include approaches to engineering and thoughts on the industry.
+						Books I’ve read are reviewed on <a href="/books/">the shelf</a>.
 					</p>
 					<p class="byline">
 						<a href="/rss.xml">Subscribe via RSS</a>
@@ -90,6 +102,33 @@ function folio(date: Date) {
 						)}
 					</ol>
 					<a class="all-chapters" href="/blog/">all chapters →</a>
+
+					<div class="part">
+						<span class="part-label">part ii</span>
+						<span class="part-title">Books</span>
+					</div>
+					<ol class="chapters">
+						{books.length === 0 ? (
+							<li class="entry chapter book pending">
+								<span class="title">Nothing on the shelf yet.</span>
+							</li>
+						) : (
+							books.map((book) => (
+								<li>
+									<a class="entry chapter book" href={book.href}>
+										<span class="title">
+											{book.draft && <span class="number">draft</span>}
+											<span class="book-title">{book.title}</span>
+											<span class="gloss"> {book.author}</span>
+										</span>
+										<span class="leader" aria-hidden="true"></span>
+										<span class="folio">{book.read}</span>
+									</a>
+								</li>
+							))
+						)}
+					</ol>
+					<a class="all-chapters" href="/books/">the whole shelf →</a>
 
 					<div class="part">
 						<span class="part-label">back matter</span>
@@ -230,6 +269,10 @@ function folio(date: Date) {
 		letter-spacing: 0.08em;
 	}
 	.pending .number { font-style: normal; }
+	/* Books have no numbers; a draft's label sits inline instead of hanging. */
+	.book { --number-width: 0px; }
+	.book .number { width: auto; margin-right: 0.6rem; }
+	.book-title { font-style: italic; }
 	.pending .title { font-style: italic; color: var(--muted); }
 	.all-chapters {
 		display: block;

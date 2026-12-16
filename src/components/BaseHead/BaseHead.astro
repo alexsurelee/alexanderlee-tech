@@ -3,19 +3,21 @@
 // all pages through the use of the <BaseHead /> component.
 import '../../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
-import type { ImageMetadata } from 'astro';
 import FallbackImage from '../../assets/brand/social.png';
 import { SITE_TITLE } from '../../consts';
 
 interface Props {
 	title: string;
 	description: string;
-	image?: ImageMetadata;
+	/** An imported image, or any image URL with its size. */
+	image?: { src: string; width: number; height: number };
+	/** Open Graph type: "website" unless the page is an article. */
+	type?: 'website' | 'article';
 }
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, image = FallbackImage } = Astro.props;
+const { title, description, image = FallbackImage, type = 'website' } = Astro.props;
 ---
 
 <!-- Global Metadata -->
@@ -62,7 +64,7 @@ const { title, description, image = FallbackImage } = Astro.props;
 
 <!-- Open Graph / Facebook -->
 <meta property="og:site_name" content={SITE_TITLE} />
-<meta property="og:type" content="website" />
+<meta property="og:type" content={type} />
 <meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />

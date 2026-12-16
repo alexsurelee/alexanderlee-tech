@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { coverOgImage } from '../books/covers';
 import { bookLinks } from '../books/links';
 import { readLabel } from '../books/review';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
@@ -10,7 +11,7 @@ import Header from '../components/Header/Header.astro';
 import Stars from '../components/Stars/Stars.astro';
 import CodeContent from '../components/code/CodeContent/CodeContent.astro';
 import FloatingFootnotes from '../components/footnotes/FloatingFootnotes/FloatingFootnotes.svelte';
-import { BOOK_LINKS, SITE_TITLE } from '../consts';
+import { BOOK_LINKS, COVERS_BASE_URL, SITE_TITLE } from '../consts';
 import '../styles/code.css';
 import '../styles/footnotes.css';
 import '../styles/book.css';
@@ -31,11 +32,42 @@ const sponsored = outbound.some((link) => link.affiliate);
 const formats = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as const;
 const credits = { openlibrary: ['Open Library', 'https://openlibrary.org'], googlebooks: ['Google Books', 'https://books.google.com'] } as const;
 const description = verdict || `A review of ${book.title} by ${book.authors.join(', ')}.`;
+const ogImage = book.cover && coverOgImage(COVERS_BASE_URL, book.cover);
+
+// schema.org Review of a Book, for search engines.
+const person = (name: string) => ({ '@type': 'Person', name });
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@type': 'Review',
+	name: `Review: ${book.title}`,
+	url: new URL(Astro.url.pathname, Astro.site).href,
+	author: { ...person(SITE_TITLE), url: Astro.site?.href },
+	...(publishedDate && { datePublished: publishedDate.toISOString().slice(0, 10) }),
+	...(updatedDate && { dateModified: updatedDate.toISOString().slice(0, 10) }),
+	...(verdict && { description: verdict }),
+	...(rating !== undefined && {
+		reviewRating: { '@type': 'Rating', ratingValue: rating, bestRating: 5, worstRating: 0.5 },
+	}),
+	itemReviewed: {
+		'@type': 'Book',
+		name: book.title,
+		...(book.subtitle && { alternativeHeadline: book.subtitle }),
+		isbn: book.isbn,
+		author: book.authors.map(person),
+		...(book.publisher && { publisher: { '@type': 'Organization', name: book.publisher } }),
+		...(book.year && { datePublished: String(book.year) }),
+		...(book.pages && { numberOfPages: book.pages }),
+		...(ogImage && { image: new URL(ogImage.src, Astro.site).href }),
+	},
+};
+// Escape "<" so the JSON cannot close its script element.
+const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 ---
 
 <html lang="en">
 	<head>
-		<BaseHead title={`${book.title} | Books | ${SITE_TITLE}`} description={description} />
+		<BaseHead title={`${book.title} | Books | ${SITE_TITLE}`} description={description} image={ogImage} type="article" />
+		<script type="application/ld+json" set:html={jsonLd} />
 		{status === 'draft' && <meta name="robots" content="noindex" />}
 	</head>
 

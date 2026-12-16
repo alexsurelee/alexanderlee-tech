@@ -20,6 +20,10 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 				<span class="tab-highlight" aria-hidden="true"></span>
 				<span class="tab-label" style="view-transition-name: header-blog">blog</span>
 			</HeaderLink>
+			<HeaderLink href="/books" data-astro-prefetch="hover">
+				<span class="tab-highlight" aria-hidden="true"></span>
+				<span class="tab-label" style="view-transition-name: header-books">books</span>
+			</HeaderLink>
 			<HeaderLink href="/about" data-astro-prefetch="hover">
 				<span class="tab-highlight" aria-hidden="true"></span>
 				<span class="tab-label" style="view-transition-name: header-about">about</span>
@@ -185,6 +189,7 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 
 	::view-transition-group(header-home),
 	::view-transition-group(header-blog),
+	::view-transition-group(header-books),
 	::view-transition-group(header-artefacts),
 	::view-transition-group(header-about) {
 		z-index: 1;
@@ -192,12 +197,14 @@ import HeaderLink from '../HeaderLink/HeaderLink.astro';
 	}
 	::view-transition-old(header-home),
 	::view-transition-old(header-blog),
+	::view-transition-old(header-books),
 	::view-transition-old(header-artefacts),
 	::view-transition-old(header-about) {
 		display: none;
 	}
 	::view-transition-new(header-home),
 	::view-transition-new(header-blog),
+	::view-transition-new(header-books),
 	::view-transition-new(header-artefacts),
 	::view-transition-new(header-about) {
 		animation: none;
