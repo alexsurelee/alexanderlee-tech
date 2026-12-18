@@ -31,9 +31,9 @@ createdDate: "2026-12-16"
 # updatedDate: "2026-12-16"
 ---
 
-<!-- SAMPLE REVIEW: generated to preview the books section. Delete this file before merging. -->
+<!-- SAMPLE REVIEW: generated to preview the reviews section. Delete this file before merging. -->
 
-This is a sample review, written only to preview the layout of the books section. It is not a real review: delete this file before merging.
+This is a sample review, written only to preview the layout of the reviews section. It is not a real review: delete this file before merging.
 
 The paragraph above opens the review in small capitals, the way chapters open on the blog. A real review would carry on here with what the book is about, what worked and what did not.
 

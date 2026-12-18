@@ -7,7 +7,7 @@ export async function getStaticPaths() {
 	// Previous and next follow the shelf, left to right.
 	const shelf = await getVisibleReviews();
 	const neighbour = (review: ReviewEntry | undefined): ShelfNeighbour | undefined =>
-		review && { title: review.data.book.title, href: `/books/${review.id}/` };
+		review && { title: review.data.book.title, href: `/reviews/${review.id}/` };
 	return shelf.map((review, index) => ({
 		params: { slug: review.id },
 		props: { review, previous: neighbour(shelf[index - 1]), next: neighbour(shelf[index + 1]) },

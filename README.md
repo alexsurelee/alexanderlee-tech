@@ -78,7 +78,7 @@ handles both states without assigning a publication date to drafts.
 ## Book reviews
 
 Reviews live in `src/content/reviews/`, one file per book, and appear on the
-shelf at `/books/`, on the home page (part II) and in the RSS feed as
+shelf at `/reviews/`, on the home page (part II) and in the RSS feed as
 “Review: <title>”. They use the same draft and published states as blog posts.
 
 Start one from the ISBN of the edition you read:

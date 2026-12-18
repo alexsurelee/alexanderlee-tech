@@ -13,7 +13,7 @@ const spines = reviews.map((review) => {
 	const { book } = review.data;
 	const { width, height } = spineSize(book);
 	return {
-		href: `/books/${review.id}/`,
+		href: `/reviews/${review.id}/`,
 		title: book.title,
 		author: book.authors.join(', '),
 		verdict: review.data.verdict,
@@ -27,19 +27,18 @@ const spines = reviews.map((review) => {
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`Books | ${SITE_TITLE}`} description="Book reviews by Alexander Lee, shelved most recently read first." />
+		<BaseHead title={`Book reviews | ${SITE_TITLE}`} description="Book reviews by Alexander Lee, shelved most recently read first." />
 	</head>
 	<body>
 		<Header />
-		<main class="books">
+		<main class="reviews">
 			<header class="shelf-heading">
-				<h1>The shelf</h1>
-				<p class="standfirst">Books I’ve read and reviewed, the most recent on the left.</p>
+				<h1>Book reviews</h1>
 			</header>
 
 			{spines.length === 0 ? (
 				<div class="shelf empty">
-					<p>Nothing on the shelf yet.</p>
+					<p>No reviews yet.</p>
 				</div>
 			) : (
 				<ol class="shelf" aria-label="Reviewed books, most recently read first">
@@ -68,7 +67,7 @@ const spines = reviews.map((review) => {
 </html>
 
 <style>
-	main.books { width: min(var(--site-width), calc(100% - 3rem)); }
+	main.reviews { width: min(var(--site-width), calc(100% - 3rem)); }
 
 	.shelf-heading {
 		display: flex;
@@ -81,12 +80,6 @@ const spines = reviews.map((review) => {
 		font: 400 56px/1.05 var(--font-body);
 		letter-spacing: -0.03em;
 		margin: 0;
-	}
-	.standfirst {
-		flex: 1 1 16rem;
-		margin: 0;
-		font-style: italic;
-		color: var(--muted);
 	}
 
 	/*
@@ -241,7 +234,7 @@ const spines = reviews.map((review) => {
 	}
 
 	@media (max-width: 600px) {
-		main.books { width: calc(100% - 2.5rem); }
+		main.reviews { width: calc(100% - 2.5rem); }
 		.shelf-heading h1 { font-size: 44px; }
 		.shelf { --spine-max: 180px; }
 	}

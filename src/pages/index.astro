@@ -10,7 +10,7 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 // The home page reads like the front of a book: a title page, then a table of
 // contents. Posts are chapters, numbered in the order they were published;
-// part II lists the latest books from the shelf.
+// part II lists the latest reviews from the shelf.
 const RECENT_ENTRIES = 4;
 
 const posts = await getVisiblePosts();
@@ -27,7 +27,7 @@ const chapters = posts.slice(0, RECENT_ENTRIES).map((post) => ({
 }));
 
 const books = (await getVisibleReviews()).slice(0, RECENT_ENTRIES).map((review) => ({
-	href: `/books/${review.id}/`,
+	href: `/reviews/${review.id}/`,
 	title: review.data.book.title,
 	author: review.data.book.authors.join(', '),
 	draft: review.data.status === 'draft',
@@ -63,7 +63,7 @@ function folio(date: Date) {
 					<p class="lede">
 						<span class="rubric-caps">Most of what’s here</span> lives on the <a href="/blog/">blog</a>.
 						Writings primarily include approaches to engineering and thoughts on the industry.
-						Books I’ve read are reviewed on <a href="/books/">the shelf</a>.
+						There are also <a href="/reviews/">book reviews</a>.
 					</p>
 					<p class="byline">
 						<a href="/rss.xml">Subscribe via RSS</a>
@@ -105,12 +105,12 @@ function folio(date: Date) {
 
 					<div class="part">
 						<span class="part-label">part ii</span>
-						<span class="part-title">Books</span>
+						<span class="part-title">Reviews</span>
 					</div>
 					<ol class="chapters">
 						{books.length === 0 ? (
 							<li class="entry chapter book pending">
-								<span class="title">Nothing on the shelf yet.</span>
+								<span class="title">No reviews yet.</span>
 							</li>
 						) : (
 							books.map((book) => (
@@ -128,7 +128,7 @@ function folio(date: Date) {
 							))
 						)}
 					</ol>
-					<a class="all-chapters" href="/books/">the whole shelf →</a>
+					<a class="all-chapters" href="/reviews/">all reviews →</a>
 
 					<div class="part">
 						<span class="part-label">back matter</span>

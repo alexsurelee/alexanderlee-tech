@@ -14,7 +14,7 @@ export async function GET() {
 		title: `Review: ${review.data.book.title}`,
 		description: review.data.verdict,
 		pubDate: review.data.publishedDate,
-		link: `/books/${review.id}/`,
+		link: `/reviews/${review.id}/`,
 	}));
 	return rss({
 		title: SITE_TITLE,

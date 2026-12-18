@@ -66,7 +66,7 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 
 <html lang="en">
 	<head>
-		<BaseHead title={`${book.title} | Books | ${SITE_TITLE}`} description={description} image={ogImage} type="article" />
+		<BaseHead title={`${book.title} | Reviews | ${SITE_TITLE}`} description={description} image={ogImage} type="article" />
 		<script type="application/ld+json" set:html={jsonLd} />
 		{status === 'draft' && <meta name="robots" content="noindex" />}
 	</head>
@@ -133,7 +133,7 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 								<span>{previous.title}</span>
 							</a>
 						) : <span />}
-						<a class="chapter-nav-label" href="/books/">the shelf</a>
+						<a class="chapter-nav-label" href="/reviews/">all reviews</a>
 						{next ? (
 							<a href={next.href} rel="next" class="chapter-nav-next">
 								<span>{next.title}</span>
