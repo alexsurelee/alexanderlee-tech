@@ -7,7 +7,7 @@ import { coverOgImage, coverSrcset } from '../src/books/covers.ts';
 import { isbnOf, renderBookFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { isValidIsbn13, normaliseIsbn, toIsbn10 } from '../src/books/isbn.ts';
 import { bookLinks, type BookLinkConfig } from '../src/books/links.ts';
-import { assertOneEntryPerBook, quarterOf, readLabel, bookEntrySchema, shelfOrder, spineSize } from '../src/books/entry.ts';
+import { assertOneEntryPerBook, bookEntrySchema, isReviewed, quarterOf, readLabel, shelfOrder, spineSize } from '../src/books/entry.ts';
 import {
   fromGoogleBooks, fromOpenLibrary, mergeSources, missingFields, openLibraryAuthorKeys, parseDimensions,
   type GoogleVolume, type OLAuthor, type OLEdition, type OLWork,
@@ -150,9 +150,17 @@ test('writes a draft review that the collection schema accepts', () => {
   assert.equal(review.read, '2026-Q4');
 });
 
+test('a new book publishes as just read by changing its status and date alone', () => {
+  const file = renderBookFile(book, { createdDate: '2026-12-16', read: '2026-Q4' })
+    .replace('status: draft', 'status: published').replace('# publishedDate:', 'publishedDate:');
+  const entry = bookEntrySchema.parse(frontmatter(file));
+  assert.equal(entry.status, 'published');
+  assert.equal(isReviewed(entry), false);
+});
+
 test('refreshing replaces only the book block', () => {
   const original = renderBookFile(book, { createdDate: '2026-12-16', read: '2026-Q4' })
-    .replace('verdict: ""', 'verdict: "Strange and lovely."')
+    .replace('# verdict: ""', 'verdict: "Strange and lovely."')
     + 'The body stays.\n\n## So does this\n';
   const refreshed = replaceBookBlock(original, { ...book, pages: 288, subtitle: 'A novel' });
   const data = frontmatter(refreshed);
@@ -172,9 +180,23 @@ const review = {
   rating: 4.5, verdict: 'Worth it.',
 };
 
-test('published reviews need a rating and verdict; ratings are half stars to five', () => {
+test('published books need no review, but a rating and verdict come together', () => {
+  const parse = (change: object) => bookEntrySchema.safeParse({ ...review, ...change });
+  const readOnly = parse({ rating: undefined, verdict: undefined });
+  assert.equal(readOnly.success, true);
+  assert.equal(isReviewed(readOnly.data!), false);
+  assert.equal(parse({ rating: undefined, verdict: '' }).success, true, 'a blank verdict is no verdict');
+  assert.equal(isReviewed(parse({}).data!), true);
+  assert.deepEqual(parse({ rating: undefined }).error?.issues.map((issue) => issue.path), [['rating']]);
+  for (const verdict of [undefined, '', '  ']) {
+    assert.deepEqual(parse({ verdict }).error?.issues.map((issue) => issue.path), [['verdict']]);
+  }
+  assert.equal(parse({ status: 'draft', publishedDate: undefined, verdict: undefined }).success, true, 'drafts may be half written');
+});
+
+test('ratings are half stars to five, and entries need valid dates, formats and links', () => {
   assert.equal(bookEntrySchema.safeParse(review).success, true);
-  for (const change of [{ rating: undefined }, { verdict: '' }, { rating: 4.3 }, { rating: 0 }, { rating: 5.5 },
+  for (const change of [{ rating: 4.3 }, { rating: 0 }, { rating: 5.5 },
     { read: '2026-Q5' }, { read: '2026' }, { format: 'scroll' }, { publishedDate: undefined }]) {
     assert.equal(bookEntrySchema.safeParse({ ...review, ...change }).success, false, JSON.stringify(change));
   }

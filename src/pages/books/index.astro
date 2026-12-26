@@ -53,8 +53,14 @@ const spines = entries.map((entry) => {
 								</span>
 								<span class="caption">
 									{spine.draft && <span class="caption-draft">Draft · </span>}
-									<span class="caption-verdict">{spine.verdict || 'No verdict yet.'}</span>
-									<span class="caption-read">Read {spine.read}</span>
+									{spine.verdict ? (
+										<>
+											<span class="caption-verdict">{spine.verdict}</span>
+											<span class="caption-read">Read {spine.read}</span>
+										</>
+									) : (
+										<span class="caption-verdict">Read in {spine.read}</span>
+									)}
 								</span>
 							</a>
 						</li>
@@ -168,7 +174,7 @@ const spines = entries.map((entry) => {
 		letter-spacing: 0.08em;
 		opacity: 0.85;
 	}
-	/* The verdict, shown above a lifted spine. */
+	/* The verdict, or when an unreviewed book was read, shown above a lifted spine. */
 	.caption {
 		position: absolute;
 		bottom: calc(100% + 28px);

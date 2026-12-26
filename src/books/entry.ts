@@ -49,21 +49,23 @@ export const bookEntrySchema = publicationSchema({
   book: bookSchema,
   read: readSchema,
   format: z.enum(bookFormats),
-  /** Out of five, in half stars. Required once published. */
+  /** Out of five, in half stars. Set with the verdict to make the entry a review. */
   rating: z.number().min(0.5).max(5).multipleOf(0.5).optional(),
-  /** One line. Required once published. */
+  /** One line. Set with the rating to make the entry a review. */
   verdict: z.string().optional(),
   links: z.object({
     /** The book's UUID from its app.thestorygraph.com/books/<uuid> address. */
     storygraph: z.uuid().optional(),
   }).optional(),
 }).superRefine((entry, context) => {
+  // A book can be published as just read, with neither; half a review cannot.
   if (entry.status !== 'published') return;
-  if (entry.rating === undefined) {
-    context.addIssue({ code: 'custom', path: ['rating'], message: 'A published review needs a rating.' });
+  const verdict = !!entry.verdict?.trim();
+  if (verdict && entry.rating === undefined) {
+    context.addIssue({ code: 'custom', path: ['rating'], message: 'A published verdict needs a rating. Leave out both for a book you have only read.' });
   }
-  if (!entry.verdict?.trim()) {
-    context.addIssue({ code: 'custom', path: ['verdict'], message: 'A published review needs a verdict.' });
+  if (!verdict && entry.rating !== undefined) {
+    context.addIssue({ code: 'custom', path: ['verdict'], message: 'A published rating needs a verdict. Leave out both for a book you have only read.' });
   }
 });
 
@@ -75,6 +77,13 @@ export function isPublishedEntry<T extends { data: Entry }>(
   entry: T,
 ): entry is T & { data: PublishedEntry } {
   return entry.data.status === 'published';
+}
+
+/** Whether an entry is a review, rather than only a book that was read. */
+export function isReviewed<T extends { rating?: number; verdict?: string }>(
+  entry: T,
+): entry is T & { rating: number; verdict: string } {
+  return entry.rating !== undefined && !!entry.verdict?.trim();
 }
 
 export interface ReadQuarter { year: number; quarter: number }

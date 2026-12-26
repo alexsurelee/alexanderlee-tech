@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { coverOgImage } from '../books/covers';
 import { bookLinks } from '../books/links';
-import { readLabel } from '../books/entry';
+import { isReviewed, readLabel } from '../books/entry';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
 import BookCover from '../components/BookCover/BookCover.astro';
 import Footer from '../components/Footer/Footer.astro';
@@ -31,35 +31,37 @@ const outbound = bookLinks(BOOK_LINKS, book, links);
 const sponsored = outbound.some((link) => link.affiliate);
 const formats = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as const;
 const credits = { openlibrary: ['Open Library', 'https://openlibrary.org'], googlebooks: ['Google Books', 'https://books.google.com'] } as const;
-const description = verdict || `A review of ${book.title} by ${book.authors.join(', ')}.`;
+const reviewed = isReviewed(Astro.props);
+const description = verdict || (reviewed
+	? `A review of ${book.title} by ${book.authors.join(', ')}.`
+	: `${book.title} by ${book.authors.join(', ')}, read by ${SITE_TITLE} in ${readLabel(read)}.`);
 const ogImage = book.cover && coverOgImage(COVERS_BASE_URL, book.cover);
 
-// schema.org Review of a Book, for search engines.
+// For search engines: a schema.org Review of the Book, or only the Book when it has no review.
 const person = (name: string) => ({ '@type': 'Person', name });
-const structuredData = {
-	'@context': 'https://schema.org',
+const bookData = {
+	'@type': 'Book',
+	name: book.title,
+	...(book.subtitle && { alternativeHeadline: book.subtitle }),
+	isbn: book.isbn,
+	author: book.authors.map(person),
+	...(book.publisher && { publisher: { '@type': 'Organization', name: book.publisher } }),
+	...(book.year && { datePublished: String(book.year) }),
+	...(book.pages && { numberOfPages: book.pages }),
+	...(ogImage && { image: new URL(ogImage.src, Astro.site).href }),
+};
+const reviewData = {
 	'@type': 'Review',
 	name: `Review: ${book.title}`,
 	url: new URL(Astro.url.pathname, Astro.site).href,
 	author: { ...person(SITE_TITLE), url: Astro.site?.href },
 	...(publishedDate && { datePublished: publishedDate.toISOString().slice(0, 10) }),
 	...(updatedDate && { dateModified: updatedDate.toISOString().slice(0, 10) }),
-	...(verdict && { description: verdict }),
-	...(rating !== undefined && {
-		reviewRating: { '@type': 'Rating', ratingValue: rating, bestRating: 5, worstRating: 0.5 },
-	}),
-	itemReviewed: {
-		'@type': 'Book',
-		name: book.title,
-		...(book.subtitle && { alternativeHeadline: book.subtitle }),
-		isbn: book.isbn,
-		author: book.authors.map(person),
-		...(book.publisher && { publisher: { '@type': 'Organization', name: book.publisher } }),
-		...(book.year && { datePublished: String(book.year) }),
-		...(book.pages && { numberOfPages: book.pages }),
-		...(ogImage && { image: new URL(ogImage.src, Astro.site).href }),
-	},
+	description: verdict,
+	reviewRating: { '@type': 'Rating', ratingValue: rating, bestRating: 5, worstRating: 0.5 },
+	itemReviewed: bookData,
 };
+const structuredData = { '@context': 'https://schema.org', ...(reviewed ? reviewData : bookData) };
 // Escape "<" so the JSON cannot close its script element.
 const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 ---
@@ -117,13 +119,15 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 					<header class="chapter-title review-title">
 						<p class="review-label">
 							{status === 'draft' ? <span class="review-draft">Draft · </span> : null}
-							<span>review</span>
-							<FormattedDate date={publishedDate ?? createdDate} />
+							{reviewed ? (
+								<><span>review</span> <FormattedDate date={publishedDate ?? createdDate} /></>
+							) : <span>read</span>}
 							{updatedDate && <span class="review-updated">Updated <FormattedDate date={updatedDate} /></span>}
 						</p>
 						<h1>{book.title}</h1>
 						{rating !== undefined && <Stars rating={rating} />}
 						{verdict && <p class="chapter-dek">{verdict}</p>}
+						{!reviewed && <p class="review-pending">No review yet.</p>}
 					</header>
 					<div class="prose review-body" data-article-body><CodeContent><slot /></CodeContent></div>
 					<nav class="chapter-nav" aria-label="Shelf">
@@ -216,6 +220,7 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 	.review-draft { color: var(--rubric); }
 	.review-title h1 { margin-bottom: 1rem; }
 	.review-title .chapter-dek { margin-top: 1.25rem; }
+	.review-pending { margin: 0; font-style: italic; color: var(--muted); }
 	.review-title::after { margin-block: 2rem 2.25rem; }
 
 	/* Reviews are not chapters: no section numbers. */

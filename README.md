@@ -78,8 +78,11 @@ handles both states without assigning a publication date to drafts.
 ## Books
 
 Books live in `src/content/books/`, one file per book, and appear on the
-shelf at `/books/`, on the home page (part II) and in the RSS feed as
-“Review: <title>”. They use the same draft and published states as blog posts.
+shelf at `/books/` and on the home page (part II). A review is optional: a book
+with a `rating` and `verdict` is a review, and also goes in the RSS feed as
+“Review: <title>”. Books use the same draft and published states as blog posts.
+Addresses from when the section was at `/reviews/` redirect permanently
+(`public/_redirects`, applied by Cloudflare and not by the dev server).
 
 Add one from the ISBN of the edition you read:
 
@@ -92,10 +95,17 @@ filled from Google Books, so builds never touch the network. It downloads the
 cover, resizes it to 200, 400 and 800 px WebP and AVIF (plus a JPEG for Open
 Graph), picks spine colours with at least 4.5:1 contrast, uploads the files to
 the R2 bucket under `covers/<isbn>/`, and writes a draft with the `book:` block
-filled in. Fill in `read` (`"2026-Q3"`), `format`, `rating` (half stars out of
-five), `verdict` and the review itself; `rating` and `verdict` are required to
-publish. Set `links.storygraph` to a StoryGraph book UUID to link straight to
-its page instead of a search.
+filled in. Set `read` (`"2026-Q3"`) and `format`, then either:
+
+- **Just read:** set `status: published` and `publishedDate`. The book goes on the
+  shelf, and its page says “No review yet.” above anything written in the body.
+- **Reviewed:** also set `rating` (half stars out of five) and `verdict` (one
+  line), and write the review, which may be left empty. A published book needs
+  both or neither. When adding a review to a book already on the shelf, move
+  `publishedDate` to the day the review goes out, since RSS dates it by that.
+
+Set `links.storygraph` to a StoryGraph book UUID to link straight to its page
+instead of a search. `pnpm new:review` still works as another name for the script.
 
 - `--no-upload` keeps covers in `.covers-cache/` only. The dev server serves that
   folder at `/_covers`, which is where covers load from in development unless
