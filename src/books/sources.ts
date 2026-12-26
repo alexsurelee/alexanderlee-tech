@@ -1,6 +1,6 @@
 /**
  * Book metadata from Open Library and Google Books, reduced to the fields a
- * review keeps. Parsing is separate from fetching so it can be tested
+ * book entry keeps. Parsing is separate from fetching so it can be tested
  * against saved responses.
  */
 import type { MetadataSource } from './entry';
@@ -153,7 +153,7 @@ export function mergeSources(results: SourceResult[]): MergedFacts {
   return { facts, origin, from, covers: results.flatMap((result) => result.covers) };
 }
 
-/** Fields a review would like but no source supplied. */
+/** Fields an entry would like but no source supplied. */
 export function missingFields(facts: BookFacts): (keyof BookFacts)[] {
   return FIELDS.filter((field) => facts[field] === undefined);
 }

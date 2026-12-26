@@ -5,7 +5,7 @@ export const SITE_DESCRIPTION = 'The personal website and blog of Alexander Lee.
 
 /**
  * Where book covers are served from. Production uses the public R2 bucket.
- * The dev server serves the local cache written by `pnpm new:review`
+ * The dev server serves the local cache written by `pnpm new:book`
  * (`.covers-cache/`) at /_covers; set PUBLIC_COVERS_BASE_URL to use R2 instead.
  */
 export const COVERS_BASE_URL: string = import.meta.env.PUBLIC_COVERS_BASE_URL

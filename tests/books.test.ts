@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { parse } from 'yaml';
 import { CLOTH_COLOURS, clothColour, contrastRatio, MIN_CONTRAST, spineColours } from '../src/books/colour.ts';
 import { coverOgImage, coverSrcset } from '../src/books/covers.ts';
-import { isbnOf, renderReviewFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
+import { isbnOf, renderBookFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { isValidIsbn13, normaliseIsbn, toIsbn10 } from '../src/books/isbn.ts';
 import { bookLinks, type BookLinkConfig } from '../src/books/links.ts';
 import { assertOneEntryPerBook, quarterOf, readLabel, bookEntrySchema, shelfOrder, spineSize } from '../src/books/entry.ts';
@@ -128,7 +128,7 @@ test('picks a stable cloth colour for coverless books', () => {
   assert.ok((CLOTH_COLOURS as readonly string[]).includes(clothColour('9780000000002')));
 });
 
-// Review files -----------------------------------------------------------------
+// Book files -------------------------------------------------------------------
 
 const book: BookBlock = {
   isbn: '9781526622426', title: 'Piranesi', authors: ['Susanna Clarke'], pages: 272,
@@ -141,7 +141,7 @@ function frontmatter(file: string) {
 }
 
 test('writes a draft review that the collection schema accepts', () => {
-  const file = renderReviewFile(book, { createdDate: '2026-12-16', read: '2026-Q4' });
+  const file = renderBookFile(book, { createdDate: '2026-12-16', read: '2026-Q4' });
   const data = frontmatter(file);
   assert.equal(data.book.isbn, '9781526622426', 'ISBNs stay strings');
   assert.equal(isbnOf(file), '9781526622426');
@@ -151,7 +151,7 @@ test('writes a draft review that the collection schema accepts', () => {
 });
 
 test('refreshing replaces only the book block', () => {
-  const original = renderReviewFile(book, { createdDate: '2026-12-16', read: '2026-Q4' })
+  const original = renderBookFile(book, { createdDate: '2026-12-16', read: '2026-Q4' })
     .replace('verdict: ""', 'verdict: "Strange and lovely."')
     + 'The body stays.\n\n## So does this\n';
   const refreshed = replaceBookBlock(original, { ...book, pages: 288, subtitle: 'A novel' });

@@ -81,10 +81,10 @@ Books live in `src/content/books/`, one file per book, and appear on the
 shelf at `/books/`, on the home page (part II) and in the RSS feed as
 “Review: <title>”. They use the same draft and published states as blog posts.
 
-Start one from the ISBN of the edition you read:
+Add one from the ISBN of the edition you read:
 
 ```sh
-pnpm new:review 9781526622426
+pnpm new:book 9781526622426
 ```
 
 The script fetches the book's details once, from Open Library first with gaps
@@ -101,7 +101,7 @@ its page instead of a search.
   folder at `/_covers`, which is where covers load from in development unless
   `PUBLIC_COVERS_BASE_URL` is set. Builds load them from
   `https://covers.alexanderlee.tech` (`COVERS_BASE_URL` in `src/consts.ts`).
-- `--refresh` re-fetches the `book:` block of an existing review and leaves
+- `--refresh` re-fetches the `book:` block of an existing entry and leaves
   everything else in the file alone.
 - R2 credentials and an optional Google Books API key go in `.env`; see
   `.env.example`. Google's keyless quota is shared and often exhausted, in

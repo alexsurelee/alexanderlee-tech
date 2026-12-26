@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { test, type TestContext } from 'node:test';
 
 // These cases all stop before the script touches the network.
-const script = fileURLToPath(new URL('../scripts/new-review.ts', import.meta.url));
+const script = fileURLToPath(new URL('../scripts/new-book.ts', import.meta.url));
 
 async function fixture(t: TestContext) {
-  const root = await mkdtemp(join(tmpdir(), 'new-review-'));
+  const root = await mkdtemp(join(tmpdir(), 'new-book-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   return {
     directory: join(root, 'src/content/books'),
@@ -37,7 +37,7 @@ test('requires an ISBN when no interactive terminal is available', async (t) => 
   assert.match(result.stderr, /isbn/i);
 });
 
-test('refuses a second review of the same book, matching ISBN-10 input, and prints its path', async (t) => {
+test('refuses a second entry for the same book, matching ISBN-10 input, and prints its path', async (t) => {
   const { directory, run } = await fixture(t);
   await mkdir(directory, { recursive: true });
   const path = join(directory, 'layered-design.md');
@@ -49,9 +49,9 @@ test('refuses a second review of the same book, matching ISBN-10 input, and prin
   assert.equal(await readFile(path, 'utf8'), original);
 });
 
-test('refuses to refresh a review that does not exist', async (t) => {
+test('refuses to refresh an entry that does not exist', async (t) => {
   const { run } = await fixture(t);
   const result = run('--refresh', '--no-upload', '9781801813785');
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /No review of 9781801813785 to refresh/);
+  assert.match(result.stderr, /No entry for 9781801813785 to refresh/);
 });

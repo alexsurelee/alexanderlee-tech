@@ -1,5 +1,5 @@
 /**
- * ISBN handling. Reviews are keyed by ISBN-13; ISBN-10 input is converted.
+ * ISBN handling. Books are keyed by ISBN-13; ISBN-10 input is converted.
  * Hyphens and spaces are ignored, and an ISBN-10 may end in X.
  */
 

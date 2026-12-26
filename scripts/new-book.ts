@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { clothColour, spineColours, toHex } from '../src/books/colour.ts';
 import { COVER_WIDTHS } from '../src/books/covers.ts';
-import { isbnOf, renderReviewFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
+import { isbnOf, renderBookFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { normaliseIsbn } from '../src/books/isbn.ts';
 import { quarterOf } from '../src/books/entry.ts';
 import {
@@ -16,14 +16,14 @@ import {
 
 const BOOKS = join('src', 'content', 'books');
 const CACHE = '.covers-cache';
-const USER_AGENT = 'alexanderlee.tech-new-review/1.0 (+https://alexanderlee.tech)';
+const USER_AGENT = 'alexanderlee.tech-new-book/1.0 (+https://alexanderlee.tech)';
 
 const isbnArgument = Argument.String('isbn').pipe(
   Argument.withDescription('ISBN-10 or ISBN-13 of the edition you read.'),
   Argument.withFallbackPrompt(Prompt.String({ message: 'ISBN' })),
 );
 const refreshFlag = Flag.Boolean('refresh').pipe(
-  Flag.withDescription('Re-fetch the book block of an existing review, leaving the review itself untouched.'),
+  Flag.withDescription('Re-fetch the book block of an existing entry, leaving everything else in the file untouched.'),
   Flag.withDefault(false),
 );
 const uploadFlag = Flag.Boolean('upload').pipe(
@@ -141,20 +141,20 @@ function slugify(text: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 }
 
-async function reviewFiles(): Promise<string[]> {
+async function bookFiles(): Promise<string[]> {
   const names = await readdir(BOOKS).catch(() => [] as string[]);
   return names.filter((name) => /\.mdx?$/.test(name)).map((name) => join(BOOKS, name));
 }
 
-async function findReview(isbn: string): Promise<string | undefined> {
-  for (const path of await reviewFiles()) {
+async function findEntry(isbn: string): Promise<string | undefined> {
+  for (const path of await bookFiles()) {
     if (isbnOf(await readFile(path, 'utf8')) === isbn) return path;
   }
   return undefined;
 }
 
 async function freePath(title: string, author: string | undefined): Promise<string> {
-  const taken = new Set((await reviewFiles()).map((path) => path.replace(/\.mdx?$/, '')));
+  const taken = new Set((await bookFiles()).map((path) => path.replace(/\.mdx?$/, '')));
   const base = slugify(title) || 'book';
   const candidates = [base, author ? `${base}-${slugify(author.split(' ').at(-1)!)}` : base];
   for (let n = 2; ; n++) {
@@ -175,9 +175,9 @@ async function run(input: string, refresh: boolean, upload: boolean): Promise<st
   const isbn = normaliseIsbn(input);
   if (!isbn) throw new Error(`Not a valid ISBN-10 or ISBN-13: ${input.trim() || '(empty)'}`);
 
-  const existing = await findReview(isbn);
-  if (existing && !refresh) throw new Error(`A review of ${isbn} already exists: ${existing}`);
-  if (!existing && refresh) throw new Error(`No review of ${isbn} to refresh.`);
+  const existing = await findEntry(isbn);
+  if (existing && !refresh) throw new Error(`An entry for ${isbn} already exists: ${existing}`);
+  if (!existing && refresh) throw new Error(`No entry for ${isbn} to refresh.`);
 
   const results: SourceResult[] = [];
   for (const [name, source] of [['Open Library', openLibrary], ['Google Books', googleBooks]] as const) {
@@ -232,7 +232,7 @@ async function run(input: string, refresh: boolean, upload: boolean): Promise<st
     path = await freePath(facts.title, facts.authors?.[0]);
     await mkdir(BOOKS, { recursive: true });
     // Exclusive creation protects against concurrent runs.
-    await writeFile(path, renderReviewFile(book, { createdDate: today(), read: quarterOf(new Date()) }), { flag: 'wx' });
+    await writeFile(path, renderBookFile(book, { createdDate: today(), read: quarterOf(new Date()) }), { flag: 'wx' });
     report.unshift(`Created ${path} (draft)`);
   }
 
@@ -243,7 +243,7 @@ async function run(input: string, refresh: boolean, upload: boolean): Promise<st
   return report;
 }
 
-const command = Command.make('new:review', { isbn: isbnArgument, refresh: refreshFlag, upload: uploadFlag },
+const command = Command.make('new:book', { isbn: isbnArgument, refresh: refreshFlag, upload: uploadFlag },
   ({ isbn, refresh, upload }) => Effect.tryPromise({
     try: () => run(isbn, refresh, upload),
     catch: (error) => error instanceof Error ? error : new Error(String(error)),
@@ -251,7 +251,7 @@ const command = Command.make('new:review', { isbn: isbnArgument, refresh: refres
     Effect.flatMap((lines) => Console.log(lines.join('\n'))),
     Effect.mapError((error) => new CliError.UserError({ cause: error, userMessage: error.message })),
   ),
-).pipe(Command.withDescription('Start a book review from an ISBN: fetch its details and cover once.'));
+).pipe(Command.withDescription('Shelve a book from its ISBN: fetch its details and cover once.'));
 
 command.pipe(
   Command.run({ version: '0.0.1' }),

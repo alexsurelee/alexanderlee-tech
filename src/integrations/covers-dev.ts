@@ -6,8 +6,8 @@ import type { AstroIntegration } from "astro";
 const TYPES: Record<string, string> = { ".webp": "image/webp", ".avif": "image/avif", ".jpg": "image/jpeg" };
 
 /**
- * Serves `.covers-cache/` at /_covers on the dev server, so reviews show the
- * covers `pnpm new:review` saved locally before (or without) uploading to R2.
+ * Serves `.covers-cache/` at /_covers on the dev server, so books show the
+ * covers `pnpm new:book` saved locally before (or without) uploading to R2.
  * Builds never read it; production covers come from COVERS_BASE_URL.
  */
 export default function coversDev(): AstroIntegration {

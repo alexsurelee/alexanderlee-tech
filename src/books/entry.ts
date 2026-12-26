@@ -10,8 +10,8 @@ export const metadataSources = ['openlibrary', 'googlebooks'] as const;
 export type MetadataSource = (typeof metadataSources)[number];
 
 /**
- * Facts about the book. `pnpm new:review` writes this block and
- * `pnpm new:review --refresh` rewrites it; it may also be edited by hand.
+ * Facts about the book. `pnpm new:book` writes this block and
+ * `pnpm new:book --refresh` rewrites it; it may also be edited by hand.
  */
 export const bookSchema = z.object({
   isbn: z.string().refine(isValidIsbn13, 'Use a valid ISBN-13 without hyphens.'),

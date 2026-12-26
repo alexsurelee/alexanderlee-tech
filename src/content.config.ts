@@ -11,7 +11,7 @@ const blog = defineCollection({
   })),
 });
 
-// One file per book, named by slug. `pnpm new:review <isbn>` creates them.
+// One file per book, named by slug. `pnpm new:book <isbn>` creates them.
 const books = defineCollection({
   loader: glob({ base: './src/content/books', pattern: '**/*.{md,mdx}' }),
   schema: bookEntrySchema,
