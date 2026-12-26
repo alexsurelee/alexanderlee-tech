@@ -81,8 +81,6 @@ Books live in `src/content/books/`, one file per book, and appear on the
 shelf at `/books/` and on the home page (part II). A review is optional: a book
 with a `rating` and `verdict` is a review, and also goes in the RSS feed as
 “Review: <title>”. Books use the same draft and published states as blog posts.
-Addresses from when the section was at `/reviews/` redirect permanently
-(`public/_redirects`, applied by Cloudflare and not by the dev server).
 
 Add one from the ISBN of the edition you read:
 
