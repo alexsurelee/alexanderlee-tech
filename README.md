@@ -110,6 +110,7 @@ its page instead of a search.
 Outbound links (Open Library, Bookshop.org, Goodreads, StoryGraph, and Amazon,
 disabled) are configured in one list, `BOOK_LINKS` in `src/consts.ts`.
 Affiliate links get `rel="sponsored"` and a disclosure line.
+The Bookshop.org link is an ISBN search rather than a direct book page.
 
 ## Artefacts
 

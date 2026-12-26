@@ -26,7 +26,8 @@ export const BOOK_LINKS: readonly BookLinkConfig[] = [
     id: 'bookshop',
     label: 'Bookshop.org',
     enabled: true,
-    href: ({ isbn13 }) => `https://bookshop.org/book/${isbn13}`,
+    // An ISBN search, rather than a direct book address.
+    href: ({ isbn13 }) => `https://bookshop.org/search?keywords=${isbn13}`,
   },
   {
     id: 'goodreads',
