@@ -49,7 +49,7 @@ function folio(date: Date) {
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} structuredData={{ '@type': 'WebSite', name: SITE_TITLE, url: Astro.site?.href, description: SITE_DESCRIPTION }} />
 		<script is:inline>
 			// Runs before the first paint, so a returning visitor never sees the title
 			// page flash. Arriving from another page here counts as having seen it: the

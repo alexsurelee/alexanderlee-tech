@@ -3,13 +3,26 @@ import BaseHead from '../components/BaseHead/BaseHead.astro';
 import Footer from '../components/Footer/Footer.astro';
 import Header from '../components/Header/Header.astro';
 import {SITE_TITLE} from '../consts';
+import {siteAuthor} from '../seo/structured-data';
+
+// Keep this in step with the text below.
+const structuredData = {
+    '@type': 'ProfilePage',
+    mainEntity: {
+        ...siteAuthor(SITE_TITLE, Astro.site!),
+        jobTitle: 'Software engineer',
+        worksFor: {'@type': 'Organization', name: 'Canva'},
+        sameAs: ['https://github.com/alexsurelee'],
+    },
+};
 ---
 
 <!doctype html>
 <html lang="en">
 <head>
     <BaseHead title={`About | ${SITE_TITLE}`}
-              description="About Alexander Lee’s personal website and blog at alexanderlee.tech."/>
+              description="About Alexander Lee’s personal website and blog at alexanderlee.tech."
+              structuredData={structuredData}/>
 </head>
 <body>
 <Header/>
@@ -19,7 +32,7 @@ import {SITE_TITLE} from '../consts';
     <p>Currently I work at Canva as a software engineer. Previously I've worked at
         Xero.</p>
     <p>Some of my personal projects have included <a href="https://kiwisync.com">KiwiSync</a>, a bank sync service for
-        YNAB in New Zealand; a now defunct Discord bot called <a href="https://https://github.com/alexsurelee/VicBot">VicBot</a>,
+        YNAB in New Zealand; a now defunct Discord bot called <a href="https://github.com/alexsurelee/VicBot">VicBot</a>,
         which was developed over my undergraduate career to maintain an engineering-wide server; and a secret third thing that I'm working on in the background.</p>
 </main>
 <Footer/>

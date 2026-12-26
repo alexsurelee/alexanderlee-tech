@@ -28,6 +28,7 @@ test("Astro builds Markdown and MDX through BlogPost and CodeContent with native
       "code",
       "footnotes",
       "assets",
+      "seo",
     ])
       await cp(resolve("src", directory), join(root, "src", directory), {
         recursive: true,

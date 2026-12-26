@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
 import Footer from '../components/Footer/Footer.astro';
@@ -12,15 +12,31 @@ import '../styles/book.css';
 import FloatingFootnotes from '../components/footnotes/FloatingFootnotes/FloatingFootnotes.svelte';
 import type { Chapter } from '../blog/chapters';
 import { SITE_TITLE } from '../consts';
+import SocialImage from '../assets/brand/social.png';
+import { shareSize } from '../seo/share-image';
+import { blogPosting, siteAuthor } from '../seo/structured-data';
 
 type Props = CollectionEntry<'blog'>['data'] & { chapter?: Chapter };
 
 const { title, description, status, createdDate, publishedDate, updatedDate, heroImage, chapter = { number: 1, readingMinutes: 1 } } = Astro.props;
+
+// Shared links show the hero image, or the site's own image without one.
+const size = heroImage && shareSize(heroImage);
+const shareImage = heroImage && size && {
+	src: (await getImage({ src: heroImage, ...size, fit: 'cover', format: 'jpeg' })).src,
+	...size,
+};
+const structuredData = blogPosting({
+	title, description, publishedDate, updatedDate,
+	url: new URL(Astro.url.pathname, Astro.site),
+	image: new URL((shareImage ?? SocialImage).src, Astro.site),
+	author: siteAuthor(SITE_TITLE, Astro.site!),
+});
 ---
 
 <html lang="en">
 	<head>
-		<BaseHead title={`${title} | ${SITE_TITLE}`} description={description} />
+		<BaseHead title={`${title} | ${SITE_TITLE}`} description={description} image={shareImage} type="article" publishedDate={publishedDate} updatedDate={updatedDate} structuredData={structuredData} />
 		{status === 'draft' && <meta name="robots" content="noindex" />}
 	</head>
 

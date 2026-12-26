@@ -6,19 +6,33 @@ import '../../styles/transitions.css';
 import { ClientRouter } from 'astro:transitions';
 import FallbackImage from '../../assets/brand/social.png';
 import { SITE_TITLE } from '../../consts';
+import { twitterCard, type ShareImage } from '../../seo/share-image';
+import { serialiseJsonLd } from '../../seo/structured-data';
 
 interface Props {
 	title: string;
 	description: string;
 	/** An imported image, or any image URL with its size. */
-	image?: { src: string; width: number; height: number };
-	/** Open Graph type: "website" unless the page is an article. */
-	type?: 'website' | 'article';
+	image?: ShareImage;
+	/** Open Graph type: "website" unless the page is an article or about a book. */
+	type?: 'website' | 'article' | 'book';
+	/** For articles. */
+	publishedDate?: Date;
+	/** For articles. */
+	updatedDate?: Date;
+	/** For books. */
+	isbn?: string;
+	/** schema.org data for the page, without its @context. */
+	structuredData?: Record<string, unknown>;
 }
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, image = FallbackImage, type = 'website' } = Astro.props;
+const fallback: ShareImage = {
+	src: FallbackImage.src, width: FallbackImage.width, height: FallbackImage.height,
+	alt: `${SITE_TITLE}’s logo: a fantail with the letters AL`,
+};
+const { title, description, image = fallback, type = 'website', publishedDate, updatedDate, isbn, structuredData } = Astro.props;
 ---
 
 <!-- Global Metadata -->
@@ -75,6 +89,17 @@ const { title, description, image = FallbackImage, type = 'website' } = Astro.pr
 <meta property="og:image" content={new URL(image.src, Astro.site)} />
 <meta property="og:image:width" content={String(image.width)} />
 <meta property="og:image:height" content={String(image.height)} />
+{image.alt && <meta property="og:image:alt" content={image.alt} />}
+{type === 'article' && (
+	<>
+		{publishedDate && <meta property="article:published_time" content={publishedDate.toISOString()} />}
+		{updatedDate && <meta property="article:modified_time" content={updatedDate.toISOString()} />}
+		<meta property="article:author" content={new URL('/about/', Astro.site)} />
+	</>
+)}
+{type === 'book' && isbn && <meta property="book:isbn" content={isbn} />}
 
 <!-- Twitter -->
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content={twitterCard(image)} />
+
+{structuredData && <script is:inline type="application/ld+json" set:html={serialiseJsonLd(structuredData)} />}

@@ -12,6 +12,7 @@ import Stars from '../components/Stars/Stars.astro';
 import CodeContent from '../components/code/CodeContent/CodeContent.astro';
 import FloatingFootnotes from '../components/footnotes/FloatingFootnotes/FloatingFootnotes.svelte';
 import { BOOK_LINKS, COVERS_BASE_URL, SITE_TITLE } from '../consts';
+import { publicationDates, siteAuthor } from '../seo/structured-data';
 import '../styles/code.css';
 import '../styles/footnotes.css';
 import '../styles/book.css';
@@ -36,7 +37,7 @@ const reading = isReading(read);
 const description = verdict || (reviewed
 	? `A review of ${book.title} by ${book.authors.join(', ')}.`
 	: `${book.title} by ${book.authors.join(', ')}, on ${SITE_TITLE}’s shelf. ${readPhrase(read)}.`);
-const ogImage = book.cover && coverOgImage(COVERS_BASE_URL, book.cover);
+const ogImage = book.cover && { ...coverOgImage(COVERS_BASE_URL, book.cover), alt: `Cover of ${book.title}` };
 
 // For search engines: a schema.org Review of the Book, or only the Book when it has no review.
 const person = (name: string) => ({ '@type': 'Person', name });
@@ -55,22 +56,18 @@ const reviewData = {
 	'@type': 'Review',
 	name: `Review: ${book.title}`,
 	url: new URL(Astro.url.pathname, Astro.site).href,
-	author: { ...person(SITE_TITLE), url: Astro.site?.href },
-	...(publishedDate && { datePublished: publishedDate.toISOString().slice(0, 10) }),
-	...(updatedDate && { dateModified: updatedDate.toISOString().slice(0, 10) }),
+	author: siteAuthor(SITE_TITLE, Astro.site!),
+	...publicationDates({ publishedDate, updatedDate }),
 	description: verdict,
 	reviewRating: { '@type': 'Rating', ratingValue: rating, bestRating: 5, worstRating: 0.5 },
 	itemReviewed: bookData,
 };
-const structuredData = { '@context': 'https://schema.org', ...(reviewed ? reviewData : bookData) };
-// Escape "<" so the JSON cannot close its script element.
-const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+const structuredData = reviewed ? reviewData : bookData;
 ---
 
 <html lang="en">
 	<head>
-		<BaseHead title={`${book.title} | Books | ${SITE_TITLE}`} description={description} image={ogImage} type="article" />
-		<script type="application/ld+json" set:html={jsonLd} />
+		<BaseHead title={`${book.title} | Books | ${SITE_TITLE}`} description={description} image={ogImage} type={reviewed ? 'article' : 'book'} isbn={book.isbn} publishedDate={publishedDate} updatedDate={updatedDate} structuredData={structuredData} />
 		{status === 'draft' && <meta name="robots" content="noindex" />}
 	</head>
 

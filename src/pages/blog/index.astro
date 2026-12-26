@@ -5,7 +5,7 @@ import BaseHead from '../../components/BaseHead/BaseHead.astro';
 import Footer from '../../components/Footer/Footer.astro';
 import FormattedDate from '../../components/FormattedDate/FormattedDate.astro';
 import Header from '../../components/Header/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+import { SITE_TITLE } from '../../consts';
 
 const posts = await getVisiblePosts();
 ---
@@ -13,7 +13,7 @@ const posts = await getVisiblePosts();
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`Blog | ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
+		<BaseHead title={`Blog | ${SITE_TITLE}`} description="Alexander Lee’s writing on approaches to engineering and thoughts on the industry." />
 		<style>
 			.page-intro { margin-bottom: 2.5rem; }
 			.page-intro p { color: var(--muted); }
