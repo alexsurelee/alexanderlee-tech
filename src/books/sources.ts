@@ -3,7 +3,7 @@
  * review keeps. Parsing is separate from fetching so it can be tested
  * against saved responses.
  */
-import type { MetadataSource } from './review';
+import type { MetadataSource } from './entry';
 
 export interface BookFacts {
   title?: string;

@@ -1,5 +1,5 @@
 import { getPublishedPosts } from '../blog/posts.server';
-import { getPublishedReviews } from '../books/reviews.server';
+import { getPublishedBooks } from '../books/entries.server';
 import rss from '@astrojs/rss';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
@@ -10,11 +10,11 @@ export async function GET() {
 		pubDate: post.data.publishedDate,
 		link: `/blog/${post.id}/`,
 	}));
-	const reviews = (await getPublishedReviews()).map((review) => ({
+	const reviews = (await getPublishedBooks()).map((review) => ({
 		title: `Review: ${review.data.book.title}`,
 		description: review.data.verdict,
 		pubDate: review.data.publishedDate,
-		link: `/reviews/${review.id}/`,
+		link: `/books/${review.id}/`,
 	}));
 	return rss({
 		title: SITE_TITLE,

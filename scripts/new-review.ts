@@ -8,13 +8,13 @@ import { clothColour, spineColours, toHex } from '../src/books/colour.ts';
 import { COVER_WIDTHS } from '../src/books/covers.ts';
 import { isbnOf, renderReviewFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { normaliseIsbn } from '../src/books/isbn.ts';
-import { quarterOf } from '../src/books/review.ts';
+import { quarterOf } from '../src/books/entry.ts';
 import {
   fromGoogleBooks, fromOpenLibrary, mergeSources, missingFields, openLibraryAuthorKeys,
   type GoogleVolume, type OLAuthor, type OLEdition, type OLWork, type SourceResult,
 } from '../src/books/sources.ts';
 
-const REVIEWS = join('src', 'content', 'reviews');
+const BOOKS = join('src', 'content', 'books');
 const CACHE = '.covers-cache';
 const USER_AGENT = 'alexanderlee.tech-new-review/1.0 (+https://alexanderlee.tech)';
 
@@ -142,8 +142,8 @@ function slugify(text: string): string {
 }
 
 async function reviewFiles(): Promise<string[]> {
-  const names = await readdir(REVIEWS).catch(() => [] as string[]);
-  return names.filter((name) => /\.mdx?$/.test(name)).map((name) => join(REVIEWS, name));
+  const names = await readdir(BOOKS).catch(() => [] as string[]);
+  return names.filter((name) => /\.mdx?$/.test(name)).map((name) => join(BOOKS, name));
 }
 
 async function findReview(isbn: string): Promise<string | undefined> {
@@ -159,7 +159,7 @@ async function freePath(title: string, author: string | undefined): Promise<stri
   const candidates = [base, author ? `${base}-${slugify(author.split(' ').at(-1)!)}` : base];
   for (let n = 2; ; n++) {
     const slug = candidates.shift() ?? `${base}-${n}`;
-    if (!taken.has(join(REVIEWS, slug))) return join(REVIEWS, `${slug}.md`);
+    if (!taken.has(join(BOOKS, slug))) return join(BOOKS, `${slug}.md`);
   }
 }
 
@@ -230,7 +230,7 @@ async function run(input: string, refresh: boolean, upload: boolean): Promise<st
     report.unshift(`Refreshed the book block of ${path}`);
   } else {
     path = await freePath(facts.title, facts.authors?.[0]);
-    await mkdir(REVIEWS, { recursive: true });
+    await mkdir(BOOKS, { recursive: true });
     // Exclusive creation protects against concurrent runs.
     await writeFile(path, renderReviewFile(book, { createdDate: today(), read: quarterOf(new Date()) }), { flag: 'wx' });
     report.unshift(`Created ${path} (draft)`);

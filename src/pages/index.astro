@@ -1,7 +1,7 @@
 ---
 import { getVisiblePosts } from '../blog/posts.server';
-import { readLabel } from '../books/review';
-import { getVisibleReviews } from '../books/reviews.server';
+import { readLabel } from '../books/entry';
+import { getVisibleBooks } from '../books/entries.server';
 import crest from '../assets/brand/crest.svg?url';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
 import Footer from '../components/Footer/Footer.astro';
@@ -10,7 +10,7 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 // The home page reads like the front of a book: a title page, then a table of
 // contents. Posts are chapters, numbered in the order they were published;
-// part II lists the latest reviews from the shelf.
+// part II lists the latest books from the shelf.
 const RECENT_ENTRIES = 4;
 
 const posts = await getVisiblePosts();
@@ -26,12 +26,12 @@ const chapters = posts.slice(0, RECENT_ENTRIES).map((post) => ({
 	date: post.data.publishedDate ?? post.data.createdDate,
 }));
 
-const books = (await getVisibleReviews()).slice(0, RECENT_ENTRIES).map((review) => ({
-	href: `/reviews/${review.id}/`,
-	title: review.data.book.title,
-	author: review.data.book.authors.join(', '),
-	draft: review.data.status === 'draft',
-	read: readLabel(review.data.read),
+const books = (await getVisibleBooks()).slice(0, RECENT_ENTRIES).map((entry) => ({
+	href: `/books/${entry.id}/`,
+	title: entry.data.book.title,
+	author: entry.data.book.authors.join(', '),
+	draft: entry.data.status === 'draft',
+	read: readLabel(entry.data.read),
 }));
 
 const thisYear = new Date().getFullYear();
@@ -63,7 +63,7 @@ function folio(date: Date) {
 					<p class="lede">
 						<span class="rubric-caps">Most of what’s here</span> lives on the <a href="/blog/">blog</a>.
 						Writings primarily include approaches to engineering and thoughts on the industry.
-						There are also <a href="/reviews/">book reviews</a>.
+						There’s also a shelf of <a href="/books/">books I’ve read</a>.
 					</p>
 					<p class="byline">
 						<a href="/rss.xml">Subscribe via RSS</a>
@@ -105,12 +105,12 @@ function folio(date: Date) {
 
 					<div class="part">
 						<span class="part-label">part ii</span>
-						<span class="part-title">Reviews</span>
+						<span class="part-title">Books</span>
 					</div>
 					<ol class="chapters">
 						{books.length === 0 ? (
 							<li class="entry chapter book pending">
-								<span class="title">No reviews yet.</span>
+								<span class="title">No books yet.</span>
 							</li>
 						) : (
 							books.map((book) => (
@@ -128,7 +128,7 @@ function folio(date: Date) {
 							))
 						)}
 					</ol>
-					<a class="all-chapters" href="/reviews/">all reviews →</a>
+					<a class="all-chapters" href="/books/">all books →</a>
 
 					<div class="part">
 						<span class="part-label">back matter</span>

@@ -7,7 +7,7 @@ import { coverOgImage, coverSrcset } from '../src/books/covers.ts';
 import { isbnOf, renderReviewFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { isValidIsbn13, normaliseIsbn, toIsbn10 } from '../src/books/isbn.ts';
 import { bookLinks, type BookLinkConfig } from '../src/books/links.ts';
-import { assertOneReviewPerBook, quarterOf, readLabel, reviewSchema, shelfOrder, spineSize } from '../src/books/review.ts';
+import { assertOneEntryPerBook, quarterOf, readLabel, bookEntrySchema, shelfOrder, spineSize } from '../src/books/entry.ts';
 import {
   fromGoogleBooks, fromOpenLibrary, mergeSources, missingFields, openLibraryAuthorKeys, parseDimensions,
   type GoogleVolume, type OLAuthor, type OLEdition, type OLWork,
@@ -145,7 +145,7 @@ test('writes a draft review that the collection schema accepts', () => {
   const data = frontmatter(file);
   assert.equal(data.book.isbn, '9781526622426', 'ISBNs stay strings');
   assert.equal(isbnOf(file), '9781526622426');
-  const review = reviewSchema.parse(data);
+  const review = bookEntrySchema.parse(data);
   assert.equal(review.status, 'draft');
   assert.equal(review.read, '2026-Q4');
 });
@@ -173,14 +173,14 @@ const review = {
 };
 
 test('published reviews need a rating and verdict; ratings are half stars to five', () => {
-  assert.equal(reviewSchema.safeParse(review).success, true);
+  assert.equal(bookEntrySchema.safeParse(review).success, true);
   for (const change of [{ rating: undefined }, { verdict: '' }, { rating: 4.3 }, { rating: 0 }, { rating: 5.5 },
     { read: '2026-Q5' }, { read: '2026' }, { format: 'scroll' }, { publishedDate: undefined }]) {
-    assert.equal(reviewSchema.safeParse({ ...review, ...change }).success, false, JSON.stringify(change));
+    assert.equal(bookEntrySchema.safeParse({ ...review, ...change }).success, false, JSON.stringify(change));
   }
-  assert.equal(reviewSchema.safeParse({ ...review, book: { ...book, isbn: '9781526622427' } }).success, false);
-  assert.equal(reviewSchema.safeParse({ ...review, links: { storygraph: 'not-a-uuid' } }).success, false);
-  assert.equal(reviewSchema.safeParse({ ...review, links: { storygraph: '0b2a5f5e-3c2b-4f6e-9a7d-2f1e4c3b2a10' } }).success, true);
+  assert.equal(bookEntrySchema.safeParse({ ...review, book: { ...book, isbn: '9781526622427' } }).success, false);
+  assert.equal(bookEntrySchema.safeParse({ ...review, links: { storygraph: 'not-a-uuid' } }).success, false);
+  assert.equal(bookEntrySchema.safeParse({ ...review, links: { storygraph: '0b2a5f5e-3c2b-4f6e-9a7d-2f1e4c3b2a10' } }).success, true);
 });
 
 test('orders the shelf by read quarter, then publication', () => {
@@ -198,8 +198,8 @@ test('orders the shelf by read quarter, then publication', () => {
 
 test('allows one review per book', () => {
   const entry = (id: string, isbn: string) => ({ id, data: { book: { isbn } } });
-  assert.doesNotThrow(() => assertOneReviewPerBook([entry('a', '1'), entry('b', '2')]));
-  assert.throws(() => assertOneReviewPerBook([entry('a', '1'), entry('b', '1')]), /a and b/);
+  assert.doesNotThrow(() => assertOneEntryPerBook([entry('a', '1'), entry('b', '2')]));
+  assert.throws(() => assertOneEntryPerBook([entry('a', '1'), entry('b', '1')]), /a and b/);
 });
 
 test('sizes spines from page count and trim height', () => {

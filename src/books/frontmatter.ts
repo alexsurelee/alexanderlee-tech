@@ -3,7 +3,7 @@
  * everything after it belongs to the reviewer and is never rewritten.
  */
 import { parse, stringify } from 'yaml';
-import type { Book } from './review';
+import type { Book } from './entry';
 
 export type BookBlock = Omit<Book, 'source'> & { source: { from: string[]; fetched: string } };
 

@@ -1,0 +1,25 @@
+---
+import { render } from 'astro:content';
+import { getVisibleBooks, type BookEntry } from '../../books/entries.server';
+import BookPage, { type ShelfNeighbour } from '../../layouts/BookPage.astro';
+
+export async function getStaticPaths() {
+	// Previous and next follow the shelf, left to right.
+	const shelf = await getVisibleBooks();
+	const neighbour = (entry: BookEntry | undefined): ShelfNeighbour | undefined =>
+		entry && { title: entry.data.book.title, href: `/books/${entry.id}/` };
+	return shelf.map((entry, index) => ({
+		params: { slug: entry.id },
+		props: { entry, previous: neighbour(shelf[index - 1]), next: neighbour(shelf[index + 1]) },
+	}));
+}
+
+type Props = { entry: BookEntry; previous?: ShelfNeighbour; next?: ShelfNeighbour };
+
+const { entry, previous, next } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<BookPage {...entry.data} previous={previous} next={next}>
+	<Content />
+</BookPage>

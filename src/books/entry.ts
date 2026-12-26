@@ -43,12 +43,12 @@ export const bookSchema = z.object({
 /** "2026-Q3": the year and quarter the book was read. */
 export const readSchema = z.string().regex(/^\d{4}-Q[1-4]$/, 'Use a year and quarter like "2026-Q3".');
 
-export const reviewFormats = ['print', 'ebook', 'audio'] as const;
+export const bookFormats = ['print', 'ebook', 'audio'] as const;
 
-export const reviewSchema = publicationSchema({
+export const bookEntrySchema = publicationSchema({
   book: bookSchema,
   read: readSchema,
-  format: z.enum(reviewFormats),
+  format: z.enum(bookFormats),
   /** Out of five, in half stars. Required once published. */
   rating: z.number().min(0.5).max(5).multipleOf(0.5).optional(),
   /** One line. Required once published. */
@@ -57,24 +57,24 @@ export const reviewSchema = publicationSchema({
     /** The book's UUID from its app.thestorygraph.com/books/<uuid> address. */
     storygraph: z.uuid().optional(),
   }).optional(),
-}).superRefine((review, context) => {
-  if (review.status !== 'published') return;
-  if (review.rating === undefined) {
+}).superRefine((entry, context) => {
+  if (entry.status !== 'published') return;
+  if (entry.rating === undefined) {
     context.addIssue({ code: 'custom', path: ['rating'], message: 'A published review needs a rating.' });
   }
-  if (!review.verdict?.trim()) {
+  if (!entry.verdict?.trim()) {
     context.addIssue({ code: 'custom', path: ['verdict'], message: 'A published review needs a verdict.' });
   }
 });
 
-export type Review = z.infer<typeof reviewSchema>;
+export type Entry = z.infer<typeof bookEntrySchema>;
 export type Book = z.infer<typeof bookSchema>;
-export type PublishedReview = Extract<Review, { status: 'published' }>;
+export type PublishedEntry = Extract<Entry, { status: 'published' }>;
 
-export function isPublishedReview<T extends { data: Review }>(
-  review: T,
-): review is T & { data: PublishedReview } {
-  return review.data.status === 'published';
+export function isPublishedEntry<T extends { data: Entry }>(
+  entry: T,
+): entry is T & { data: PublishedEntry } {
+  return entry.data.status === 'published';
 }
 
 export interface ReadQuarter { year: number; quarter: number }
@@ -102,24 +102,24 @@ interface Shelved {
 }
 
 /** Shelf order: most recently read first, then most recently published. */
-export function shelfOrder<T extends Shelved>(reviews: T[]): T[] {
+export function shelfOrder<T extends Shelved>(entries: T[]): T[] {
   // "2026-Q3" sorts correctly as a string.
-  return [...reviews].sort((a, b) =>
+  return [...entries].sort((a, b) =>
     b.data.read.localeCompare(a.data.read)
     || (b.data.publishedDate ?? b.data.createdDate).valueOf()
       - (a.data.publishedDate ?? a.data.createdDate).valueOf()
     || a.id.localeCompare(b.id));
 }
 
-/** Throws when two reviews share an ISBN: there is one review per book. */
-export function assertOneReviewPerBook(reviews: { id: string; data: { book: { isbn: string } } }[]): void {
+/** Throws when two entries share an ISBN: there is one entry per book. */
+export function assertOneEntryPerBook(entries: { id: string; data: { book: { isbn: string } } }[]): void {
   const seen = new Map<string, string>();
-  for (const review of reviews) {
-    const other = seen.get(review.data.book.isbn);
+  for (const entry of entries) {
+    const other = seen.get(entry.data.book.isbn);
     if (other) {
-      throw new Error(`Reviews ${other} and ${review.id} are both for ISBN ${review.data.book.isbn}.`);
+      throw new Error(`Books ${other} and ${entry.id} are both for ISBN ${entry.data.book.isbn}.`);
     }
-    seen.set(review.data.book.isbn, review.id);
+    seen.set(entry.data.book.isbn, entry.id);
   }
 }
 

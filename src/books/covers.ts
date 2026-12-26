@@ -1,4 +1,4 @@
-import type { Book } from './review';
+import type { Book } from './entry';
 
 type Cover = NonNullable<Book['cover']>;
 

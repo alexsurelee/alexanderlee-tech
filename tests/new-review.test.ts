@@ -13,7 +13,7 @@ async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'new-review-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   return {
-    directory: join(root, 'src/content/reviews'),
+    directory: join(root, 'src/content/books'),
     run: (...args: string[]) => spawnSync(process.execPath, [
       '--import', import.meta.resolve('tsx'), script, ...args,
     ], { cwd: root, encoding: 'utf8' }),
@@ -45,7 +45,7 @@ test('refuses a second review of the same book, matching ISBN-10 input, and prin
   await writeFile(path, original);
   const result = run('--no-upload', '1-80181-378-7');
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /already exists: src\/content\/reviews\/layered-design\.md/);
+  assert.match(result.stderr, /already exists: src\/content\/books\/layered-design\.md/);
   assert.equal(await readFile(path, 'utf8'), original);
 });
 

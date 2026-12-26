@@ -75,10 +75,10 @@ adds Astro's image validation. Routes use `getVisiblePosts()` from
 the strict `getPublishedPosts()` query in every environment. The post layout
 handles both states without assigning a publication date to drafts.
 
-## Book reviews
+## Books
 
-Reviews live in `src/content/reviews/`, one file per book, and appear on the
-shelf at `/reviews/`, on the home page (part II) and in the RSS feed as
+Books live in `src/content/books/`, one file per book, and appear on the
+shelf at `/books/`, on the home page (part II) and in the RSS feed as
 “Review: <title>”. They use the same draft and published states as blog posts.
 
 Start one from the ISBN of the edition you read:

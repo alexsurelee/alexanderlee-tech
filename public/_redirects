@@ -1,0 +1,5 @@
+# The books section was briefly served at /reviews/. Cloudflare applies this
+# file to static assets; the Astro dev server ignores it.
+/reviews /books/ 301
+/reviews/ /books/ 301
+/reviews/* /books/:splat 301
