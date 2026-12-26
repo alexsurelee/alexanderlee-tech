@@ -30,6 +30,10 @@ const uploadFlag = Flag.Boolean('upload').pipe(
   Flag.withDescription('Upload covers to R2 (default). --no-upload only saves them to .covers-cache/ for the dev server.'),
   Flag.withDefault(true),
 );
+const coverFlag = Flag.String('cover').pipe(
+  Flag.withDescription('Use this image file or URL as the cover, when the sources have none or the wrong one.'),
+  Flag.withDefault(''),
+);
 
 // Network --------------------------------------------------------------------
 
@@ -75,6 +79,13 @@ async function downloadCover(urls: string[]): Promise<{ url: string; image: Buff
     if (width >= 100) return { url, image };
   }
   return undefined;
+}
+
+async function chosenCover(source: string): Promise<{ url: string; image: Buffer }> {
+  if (!/^https?:/.test(source)) return { url: source, image: await readFile(source) };
+  const download = await downloadCover([source]);
+  if (!download) throw new Error(`No usable image at ${source}`);
+  return download;
 }
 
 // Covers ---------------------------------------------------------------------
@@ -170,7 +181,7 @@ function today(): string {
 
 // Command --------------------------------------------------------------------
 
-async function run(input: string, refresh: boolean, upload: boolean): Promise<string[]> {
+async function run(input: string, refresh: boolean, upload: boolean, coverSource: string): Promise<string[]> {
   const report: string[] = [];
   const isbn = normaliseIsbn(input);
   if (!isbn) throw new Error(`Not a valid ISBN-10 or ISBN-13: ${input.trim() || '(empty)'}`);
@@ -194,7 +205,7 @@ async function run(input: string, refresh: boolean, upload: boolean): Promise<st
   if (!facts.title) throw new Error(`No source has a record for ISBN ${isbn}.\n${report.join('\n')}`);
 
   const key = `covers/${isbn}`;
-  const download = await downloadCover(merged.covers);
+  const download = coverSource ? await chosenCover(coverSource) : await downloadCover(merged.covers);
   let cover: BookBlock['cover'];
   let colours: { spineColour: string; spineText: string };
   if (download) {
@@ -243,9 +254,9 @@ async function run(input: string, refresh: boolean, upload: boolean): Promise<st
   return report;
 }
 
-const command = Command.make('new:book', { isbn: isbnArgument, refresh: refreshFlag, upload: uploadFlag },
-  ({ isbn, refresh, upload }) => Effect.tryPromise({
-    try: () => run(isbn, refresh, upload),
+const command = Command.make('new:book', { isbn: isbnArgument, refresh: refreshFlag, upload: uploadFlag, cover: coverFlag },
+  ({ isbn, refresh, upload, cover }) => Effect.tryPromise({
+    try: () => run(isbn, refresh, upload, cover),
     catch: (error) => error instanceof Error ? error : new Error(String(error)),
   }).pipe(
     Effect.flatMap((lines) => Console.log(lines.join('\n'))),
