@@ -7,7 +7,7 @@ import { coverOgImage, coverSrcset } from '../src/books/covers.ts';
 import { isbnOf, renderBookFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { isValidIsbn13, normaliseIsbn, toIsbn10 } from '../src/books/isbn.ts';
 import { bookLinks, type BookLinkConfig } from '../src/books/links.ts';
-import { assertOneEntryPerBook, bookEntrySchema, isReviewed, quarterOf, readLabel, readPhrase, shelfOrder, spineSize } from '../src/books/entry.ts';
+import { assertOneEntryPerBook, bookEntrySchema, isReviewed, quarterOf, readLabel, readPhrase, shelfOrder, spineAuthors, spineSize } from '../src/books/entry.ts';
 import {
   fromGoogleBooks, fromOpenLibrary, mergeSources, missingFields, openLibraryAuthorKeys, parseDimensions,
   type GoogleVolume, type OLAuthor, type OLEdition, type OLWork,
@@ -231,6 +231,13 @@ test('allows one review per book', () => {
   const entry = (id: string, isbn: string) => ({ id, data: { book: { isbn } } });
   assert.doesNotThrow(() => assertOneEntryPerBook([entry('a', '1'), entry('b', '2')]));
   assert.throws(() => assertOneEntryPerBook([entry('a', '1'), entry('b', '1')]), /a and b/);
+});
+
+test('letters spines with surnames', () => {
+  assert.equal(spineAuthors(['Sam Newman']), 'Newman');
+  assert.equal(spineAuthors(['David Thomas', 'Andrew Hunt']), 'Thomas & Hunt');
+  assert.equal(spineAuthors(['Erich Gamma', 'Richard Helm', 'John K. Ousterhout']), 'Gamma, Helm & Ousterhout');
+  assert.equal(spineAuthors(['Guido van Rossum', 'Plato']), 'van Rossum & Plato');
 });
 
 test('sizes spines from page count and trim height', () => {

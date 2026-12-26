@@ -1,6 +1,6 @@
 ---
 import { getVisibleBooks } from '../../books/entries.server';
-import { isReading, readLabel, readPhrase, spineSize } from '../../books/entry';
+import { isReading, readLabel, readPhrase, spineAuthors, spineSize } from '../../books/entry';
 import BaseHead from '../../components/BaseHead/BaseHead.astro';
 import Footer from '../../components/Footer/Footer.astro';
 import Header from '../../components/Header/Header.astro';
@@ -15,7 +15,7 @@ const spines = entries.map((entry) => {
 	return {
 		href: `/books/${entry.id}/`,
 		title: book.title,
-		author: book.authors.join(', '),
+		author: spineAuthors(book.authors),
 		verdict: entry.data.verdict,
 		reading: isReading(entry.data.read),
 		read: entry.data.read,

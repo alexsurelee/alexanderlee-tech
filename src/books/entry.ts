@@ -148,6 +148,13 @@ export function assertOneEntryPerBook(entries: { id: string; data: { book: { isb
   }
 }
 
+/** Surnames only, as on a real spine: "Newman", "Thomas & Hunt", "Gamma, Helm & Vlissides". */
+export function spineAuthors(authors: string[]): string {
+  // Keep lowercase particles with the surname, as in "van Rossum".
+  const surnames = authors.map((name) => name.match(/(?:\s\p{Ll}[\p{L}'’]*)*\s\S+$/u)?.[0].trim() ?? name);
+  return surnames.length < 2 ? surnames.join('') : `${surnames.slice(0, -1).join(', ')} & ${surnames.at(-1)}`;
+}
+
 export const SPINE = {
   minPages: 120, maxPages: 900, minWidth: 18, maxWidth: 56, defaultPages: 320,
   minHeightCm: 17, maxHeightCm: 25, minHeight: 78, maxHeight: 100, defaultHeight: 88,
