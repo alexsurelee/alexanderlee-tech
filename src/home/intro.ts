@@ -1,8 +1,9 @@
 import { flight, type Box } from './flight';
 
 /*
- * The first visit opens on a title page, then the crest and name fly into the
- * header while the contents rise to take their place.
+ * The first visit opens on a title page. When the visitor first scrolls, taps or
+ * presses a key, the crest and name fly into the header while the contents rise
+ * to take their place.
  *
  * An inline script in the home page decides whether to play this before the
  * first paint, by setting `data-intro` on the root. Everything here is a
@@ -10,13 +11,8 @@ import { flight, type Box } from './flight';
  * leaves the page exactly where the animation ended.
  */
 
-const HOLD_MS = 900;
 const FLIGHT_MS = 700;
-/** Start anyway if the font or the crest is slow to arrive. */
-const LOAD_LIMIT_MS = 2000;
 const EASE_IN_OUT = 'cubic-bezier(0.645, 0.045, 0.355, 1)';
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function visible() {
   while (document.hidden) {
@@ -24,13 +20,43 @@ async function visible() {
   }
 }
 
-/** Resolves when the visitor scrolls or types, so the title never holds them up. */
-function impatience(signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    for (const type of ['wheel', 'touchmove', 'scroll', 'keydown']) {
-      addEventListener(type, () => resolve(), { once: true, passive: true, signal });
-    }
-  });
+const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+
+const onLink = (event: Event) => event.target instanceof Element && !!event.target.closest('a[href]');
+
+/**
+ * Calls `start` on the visitor's first interaction, until `signal` aborts.
+ *
+ * That first scroll is spent on the intro. The contents are already rising by the
+ * height of the title page, so scrolling as well would carry them, and the header
+ * the title is flying to, off the top. Following a link leaves the title page as
+ * it is, so nothing moves under the pointer.
+ */
+function onInteraction(start: () => void, signal: AbortSignal) {
+  const holdScroll = (event: Event) => {
+    if (event.cancelable) event.preventDefault();
+    start();
+  };
+  const options = { signal, passive: false };
+  addEventListener('wheel', (event) => {
+    // A pinch on a trackpad arrives as a wheel with ctrlKey, and should still zoom.
+    if (!event.ctrlKey) holdScroll(event);
+  }, options);
+  addEventListener('touchmove', (event) => {
+    if (event.touches.length === 1) holdScroll(event);
+  }, options);
+  addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || MODIFIER_KEYS.has(event.key)) return;
+    if (event.key === 'Enter' && onLink(event)) return;
+    if (SCROLL_KEYS.has(event.key)) holdScroll(event);
+    else start();
+  }, options);
+  addEventListener('click', (event) => {
+    if (!onLink(event)) start();
+  }, options);
+  // Dragging the scrollbar, which cannot be held.
+  addEventListener('scroll', start, options);
 }
 
 function remember() {
@@ -41,7 +67,7 @@ function remember() {
   }
 }
 
-async function play(root: HTMLElement) {
+async function fly(root: HTMLElement) {
   const find = (selector: string) => document.querySelector<HTMLElement>(selector);
   const crest = find('.title-page .crest');
   const name = find('.title-page .title-name');
@@ -50,21 +76,6 @@ async function play(root: HTMLElement) {
   const label = find('header .brand-name');
   const rising = [find('main .spread'), find('body > footer')];
   if (!crest || !name || !ornament || !mark || !label || !rising[0] || !rising[1]) return;
-
-  const image = new Image();
-  image.src = crest.dataset.src ?? '';
-  await Promise.race([
-    Promise.allSettled([document.fonts.load('700 1em "Charter Header"'), document.fonts.ready, image.decode()]),
-    wait(LOAD_LIMIT_MS),
-  ]);
-  await visible();
-  remember();
-
-  const listening = new AbortController();
-  await Promise.race([wait(HOLD_MS), impatience(listening.signal)]);
-  listening.abort();
-  // The visitor followed a link and the router has replaced this page.
-  if (!crest.isConnected) return;
 
   const timing: KeyframeAnimationOptions = { duration: FLIGHT_MS, easing: EASE_IN_OUT, fill: 'both' };
   const pairs: Array<[HTMLElement, HTMLElement]> = [[crest, mark], [name, label]];
@@ -94,5 +105,18 @@ async function play(root: HTMLElement) {
 
 const root = document.documentElement;
 if ('intro' in root.dataset) {
-  play(root).finally(() => delete root.dataset.intro);
+  visible().then(remember);
+  const listening = new AbortController();
+  let started = false;
+  onInteraction(() => {
+    if (started) return;
+    started = true;
+    // Keep listening until it lands, so scrolling stays held on the way.
+    fly(root).finally(() => {
+      delete root.dataset.intro;
+      listening.abort();
+    });
+  }, listening.signal);
+  // The visitor followed a link, so this page and its title are gone.
+  document.addEventListener('astro:before-swap', () => listening.abort(), { once: true, signal: listening.signal });
 }
