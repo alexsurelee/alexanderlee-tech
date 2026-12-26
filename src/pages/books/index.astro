@@ -96,7 +96,7 @@ const spines = entries.map((entry) => {
 	 */
 	.shelf {
 		--headroom: 26px;
-		--spine-max: 220px;
+		--spine-max: 270px;
 		--slot: calc(var(--headroom) + var(--spine-max));
 		--gap: 56px;
 		/* The gap must clear the board and its shadow (40px) plus the top padding. */
@@ -256,6 +256,5 @@ const spines = entries.map((entry) => {
 	@media (max-width: 600px) {
 		main.books { width: calc(100% - 2.5rem); }
 		.shelf-heading h1 { font-size: 44px; }
-		.shelf { --spine-max: 180px; }
 	}
 </style>
