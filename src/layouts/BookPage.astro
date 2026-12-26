@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { coverOgImage } from '../books/covers';
 import { bookLinks } from '../books/links';
-import { isReviewed, readLabel } from '../books/entry';
+import { isReading, isReviewed, readPhrase } from '../books/entry';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
 import BookCover from '../components/BookCover/BookCover.astro';
 import Footer from '../components/Footer/Footer.astro';
@@ -32,9 +32,10 @@ const sponsored = outbound.some((link) => link.affiliate);
 const formats = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as const;
 const credits = { openlibrary: ['Open Library', 'https://openlibrary.org'], googlebooks: ['Google Books', 'https://books.google.com'] } as const;
 const reviewed = isReviewed(Astro.props);
+const reading = isReading(read);
 const description = verdict || (reviewed
 	? `A review of ${book.title} by ${book.authors.join(', ')}.`
-	: `${book.title} by ${book.authors.join(', ')}, read by ${SITE_TITLE} in ${readLabel(read)}.`);
+	: `${book.title} by ${book.authors.join(', ')}, on ${SITE_TITLE}’s shelf. ${readPhrase(read)}.`);
 const ogImage = book.cover && coverOgImage(COVERS_BASE_URL, book.cover);
 
 // For search engines: a schema.org Review of the Book, or only the Book when it has no review.
@@ -92,7 +93,7 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 							{book.pages && <div><dt>Pages</dt><dd>{book.pages}</dd></div>}
 							<div><dt>Format</dt><dd>{formats[format]}</dd></div>
 							<div><dt>ISBN</dt><dd>{book.isbn}</dd></div>
-							<div><dt>Read</dt><dd>Read in {readLabel(read)}</dd></div>
+							<div><dt>Read</dt><dd>{readPhrase(read)}</dd></div>
 						</dl>
 						{outbound.length > 0 && (
 							<nav class="book-links" aria-label="Find this book">
@@ -121,13 +122,13 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 							{status === 'draft' ? <span class="review-draft">Draft · </span> : null}
 							{reviewed ? (
 								<><span>review</span> <FormattedDate date={publishedDate ?? createdDate} /></>
-							) : <span>read</span>}
+							) : <span>{reading ? 'reading now' : 'read'}</span>}
 							{updatedDate && <span class="review-updated">Updated <FormattedDate date={updatedDate} /></span>}
 						</p>
 						<h1>{book.title}</h1>
 						{rating !== undefined && <Stars rating={rating} />}
 						{verdict && <p class="chapter-dek">{verdict}</p>}
-						{!reviewed && <p class="review-pending">No review yet.</p>}
+						{!reviewed && !reading && <p class="review-pending">No review yet.</p>}
 					</header>
 					<div class="prose review-body" data-article-body><CodeContent><slot /></CodeContent></div>
 					<nav class="chapter-nav" aria-label="Shelf">

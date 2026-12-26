@@ -7,7 +7,7 @@ import { coverOgImage, coverSrcset } from '../src/books/covers.ts';
 import { isbnOf, renderBookFile, replaceBookBlock, type BookBlock } from '../src/books/frontmatter.ts';
 import { isValidIsbn13, normaliseIsbn, toIsbn10 } from '../src/books/isbn.ts';
 import { bookLinks, type BookLinkConfig } from '../src/books/links.ts';
-import { assertOneEntryPerBook, bookEntrySchema, isReviewed, quarterOf, readLabel, shelfOrder, spineSize } from '../src/books/entry.ts';
+import { assertOneEntryPerBook, bookEntrySchema, isReviewed, quarterOf, readLabel, readPhrase, shelfOrder, spineSize } from '../src/books/entry.ts';
 import {
   fromGoogleBooks, fromOpenLibrary, mergeSources, missingFields, openLibraryAuthorKeys, parseDimensions,
   type GoogleVolume, type OLAuthor, type OLEdition, type OLWork,
@@ -194,6 +194,15 @@ test('published books need no review, but a rating and verdict come together', (
   assert.equal(parse({ status: 'draft', publishedDate: undefined, verdict: undefined }).success, true, 'drafts may be half written');
 });
 
+test('a book being read is published without a review', () => {
+  const parse = (change: object) => bookEntrySchema.safeParse({ ...review, read: 'reading', rating: undefined, verdict: undefined, ...change });
+  assert.equal(parse({}).success, true);
+  assert.equal(isReviewed(parse({}).data!), false);
+  assert.deepEqual(parse({ rating: 4, verdict: 'Too soon.' }).error?.issues.map((issue) => issue.path), [['rating'], ['verdict']]);
+  assert.equal(readPhrase('reading'), 'Reading now');
+  assert.equal(readPhrase('2026-Q3'), 'Read in Q3 2026');
+});
+
 test('ratings are half stars to five, and entries need valid dates, formats and links', () => {
   assert.equal(bookEntrySchema.safeParse(review).success, true);
   for (const change of [{ rating: 4.3 }, { rating: 0 }, { rating: 5.5 },
@@ -205,14 +214,14 @@ test('ratings are half stars to five, and entries need valid dates, formats and 
   assert.equal(bookEntrySchema.safeParse({ ...review, links: { storygraph: '0b2a5f5e-3c2b-4f6e-9a7d-2f1e4c3b2a10' } }).success, true);
 });
 
-test('orders the shelf by read quarter, then publication', () => {
+test('orders the shelf by books being read, read quarter, then publication', () => {
   const entry = (id: string, read: string, publishedDate?: string) =>
     ({ id, data: { read, createdDate: new Date('2026-01-01'), publishedDate: publishedDate ? new Date(publishedDate) : undefined } });
   const ordered = shelfOrder([
     entry('a', '2025-Q4', '2026-03-01'), entry('b', '2026-Q2', '2026-05-01'),
-    entry('c', '2026-Q2', '2026-07-01'), entry('d', '2026-Q1'),
+    entry('c', '2026-Q2', '2026-07-01'), entry('d', '2026-Q1'), entry('e', 'reading', '2025-01-01'),
   ]);
-  assert.deepEqual(ordered.map((item) => item.id), ['c', 'b', 'd', 'a']);
+  assert.deepEqual(ordered.map((item) => item.id), ['e', 'c', 'b', 'd', 'a']);
   assert.equal(readLabel('2026-Q3'), 'Q3 2026');
   assert.equal(quarterOf(new Date(2026, 11, 16)), '2026-Q4');
   assert.equal(quarterOf(new Date(2026, 0, 1)), '2026-Q1');

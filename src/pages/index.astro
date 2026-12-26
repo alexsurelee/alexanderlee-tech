@@ -1,6 +1,6 @@
 ---
 import { getVisiblePosts } from '../blog/posts.server';
-import { isReviewed, readLabel } from '../books/entry';
+import { isReading, isReviewed, readLabel } from '../books/entry';
 import { getVisibleBooks } from '../books/entries.server';
 import crest from '../assets/brand/crest.svg?url';
 import BaseHead from '../components/BaseHead/BaseHead.astro';
@@ -32,7 +32,7 @@ const books = (await getVisibleBooks()).slice(0, RECENT_ENTRIES).map((entry) => 
 	title: entry.data.book.title,
 	author: entry.data.book.authors.join(', '),
 	draft: entry.data.status === 'draft',
-	read: readLabel(entry.data.read),
+	read: isReading(entry.data.read) ? 'Reading now' : readLabel(entry.data.read),
 	rating: isReviewed(entry.data) ? entry.data.rating : undefined,
 }));
 

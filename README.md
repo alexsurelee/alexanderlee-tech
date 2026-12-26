@@ -93,10 +93,12 @@ filled from Google Books, so builds never touch the network. It downloads the
 cover, resizes it to 200, 400 and 800 px WebP and AVIF (plus a JPEG for Open
 Graph), picks spine colours with at least 4.5:1 contrast, uploads the files to
 the R2 bucket under `covers/<isbn>/`, and writes a draft with the `book:` block
-filled in. Set `read` (`"2026-Q3"`) and `format`, then either:
+filled in. Set `read` (`"2026-Q3"`) and `format`, then choose:
 
 - **Just read:** set `status: published` and `publishedDate`. The book goes on the
   shelf, and its page says “No review yet.” above anything written in the body.
+- **Reading now:** set `read: reading`. The book goes first on the shelf with a
+  bookmark in it. When you finish, change `read` to the quarter.
 - **Reviewed:** also set `rating` (half stars out of five) and `verdict` (one
   line), and write the review, which may be left empty. A published book needs
   both or neither. When adding a review to a book already on the shelf, move
@@ -109,8 +111,12 @@ instead of a search. `pnpm new:review` still works as another name for the scrip
   folder at `/_covers`, which is where covers load from in development unless
   `PUBLIC_COVERS_BASE_URL` is set. Builds load them from
   `https://covers.alexanderlee.tech` (`COVERS_BASE_URL` in `src/consts.ts`).
+- `--cover <file or URL>` uses that image instead. The sources are often missing a
+  cover, have a tiny one, or show another edition; check it, and the title,
+  subtitle, publisher and page count, before publishing.
 - `--refresh` re-fetches the `book:` block of an existing entry and leaves
-  everything else in the file alone.
+  everything else in the file alone. It undoes corrections made to that block by
+  hand, and needs `--cover` again if you chose the cover.
 - R2 credentials and an optional Google Books API key go in `.env`; see
   `.env.example`. Google's keyless quota is shared and often exhausted, in
   which case the script carries on with Open Library alone.

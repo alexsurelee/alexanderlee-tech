@@ -15,7 +15,7 @@ export function renderBookFile(book: BookBlock, options: { createdDate: string; 
   return [
     '---',
     renderBookBlock(book),
-    `read: "${options.read}" # year and quarter you finished it`,
+    `read: "${options.read}" # year and quarter you finished it, or "reading"`,
     'format: print # print | ebook | audio',
     '# For a review, set both of these. Leave them out to shelve a book you have only read.',
     '# rating: 4.5 # out of 5, in half stars',

@@ -1,12 +1,12 @@
 ---
 import { getVisibleBooks } from '../../books/entries.server';
-import { readLabel, spineSize } from '../../books/entry';
+import { isReading, readLabel, readPhrase, spineSize } from '../../books/entry';
 import BaseHead from '../../components/BaseHead/BaseHead.astro';
 import Footer from '../../components/Footer/Footer.astro';
 import Header from '../../components/Header/Header.astro';
 import { SITE_TITLE } from '../../consts';
 
-// One spine per book, most recently read on the left. Rows wrap onto
+// One spine per book: any being read, then most recently read. Rows wrap onto
 // further shelves as the width allows; there is no script.
 const entries = await getVisibleBooks();
 const spines = entries.map((entry) => {
@@ -17,7 +17,8 @@ const spines = entries.map((entry) => {
 		title: book.title,
 		author: book.authors.join(', '),
 		verdict: entry.data.verdict,
-		read: readLabel(entry.data.read),
+		reading: isReading(entry.data.read),
+		read: entry.data.read,
 		draft: entry.data.status === 'draft',
 		style: `--w: ${width}; --h: ${height}; --cloth: ${book.spineColour}; --cloth-ink: ${book.spineText}`,
 	};
@@ -41,10 +42,10 @@ const spines = entries.map((entry) => {
 					<p>No books yet.</p>
 				</div>
 			) : (
-				<ol class="shelf" aria-label="Books, most recently read first">
+				<ol class="shelf" aria-label="Books, those being read first, then most recently read">
 					{spines.map((spine) => (
 						<li class="slot">
-							<a class:list={['spine-link', { draft: spine.draft }]} href={spine.href} style={spine.style}>
+							<a class:list={['spine-link', { draft: spine.draft, reading: spine.reading }]} href={spine.href} style={spine.style}>
 								<span class="spine">
 									<span class="spine-text">
 										<span class="spine-title">{spine.title}</span>
@@ -56,10 +57,10 @@ const spines = entries.map((entry) => {
 									{spine.verdict ? (
 										<>
 											<span class="caption-verdict">{spine.verdict}</span>
-											<span class="caption-read">Read {spine.read}</span>
+											<span class="caption-read">Read {readLabel(spine.read)}</span>
 										</>
 									) : (
-										<span class="caption-verdict">Read in {spine.read}</span>
+										<span class="caption-verdict">{readPhrase(spine.read)}</span>
 									)}
 								</span>
 							</a>
@@ -151,6 +152,19 @@ const spines = entries.map((entry) => {
 		transition: transform 180ms ease-out;
 	}
 
+	/* A bookmark, left in a book that is still being read. */
+	.reading .spine { position: relative; }
+	.reading .spine::before {
+		content: '';
+		position: absolute;
+		bottom: 100%;
+		right: 24%;
+		width: 7px;
+		height: 11px;
+		background: var(--rubric);
+		border-radius: 1px 1px 0 0;
+	}
+
 	/* Spine lettering runs up the spine. */
 	.spine-text {
 		writing-mode: vertical-rl;
@@ -174,7 +188,7 @@ const spines = entries.map((entry) => {
 		letter-spacing: 0.08em;
 		opacity: 0.85;
 	}
-	/* The verdict, or when an unreviewed book was read, shown above a lifted spine. */
+	/* The verdict, or when a book without one was read, shown above a lifted spine. */
 	.caption {
 		position: absolute;
 		bottom: calc(100% + 28px);

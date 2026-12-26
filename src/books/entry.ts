@@ -40,8 +40,8 @@ export const bookSchema = z.object({
   }),
 });
 
-/** "2026-Q3": the year and quarter the book was read. */
-export const readSchema = z.string().regex(/^\d{4}-Q[1-4]$/, 'Use a year and quarter like "2026-Q3".');
+/** "2026-Q3", the year and quarter the book was finished, or "reading" until then. */
+export const readSchema = z.string().regex(/^(\d{4}-Q[1-4]|reading)$/, 'Use a year and quarter like "2026-Q3", or "reading".');
 
 export const bookFormats = ['print', 'ebook', 'audio'] as const;
 
@@ -58,6 +58,12 @@ export const bookEntrySchema = publicationSchema({
     storygraph: z.uuid().optional(),
   }).optional(),
 }).superRefine((entry, context) => {
+  if (isReading(entry.read)) {
+    for (const field of ['rating', 'verdict'] as const) {
+      if (entry[field]) context.addIssue({ code: 'custom', path: [field], message: 'A book you are still reading cannot be reviewed. Set `read` to the quarter you finished it.' });
+    }
+    return;
+  }
   // A book can be published as just read, with neither; half a review cannot.
   if (entry.status !== 'published') return;
   const verdict = !!entry.verdict?.trim();
@@ -86,6 +92,10 @@ export function isReviewed<T extends { rating?: number; verdict?: string }>(
   return entry.rating !== undefined && !!entry.verdict?.trim();
 }
 
+export function isReading(read: string): boolean {
+  return read === 'reading';
+}
+
 export interface ReadQuarter { year: number; quarter: number }
 
 export function parseRead(read: string): ReadQuarter {
@@ -100,6 +110,11 @@ export function readLabel(read: string): string {
   return `Q${quarter} ${year}`;
 }
 
+/** "Read in Q3 2026" or "Reading now" */
+export function readPhrase(read: string): string {
+  return isReading(read) ? 'Reading now' : `Read in ${readLabel(read)}`;
+}
+
 /** The quarter containing `date`, as written in frontmatter. */
 export function quarterOf(date: Date): string {
   return `${date.getFullYear()}-Q${Math.floor(date.getMonth() / 3) + 1}`;
@@ -110,11 +125,12 @@ interface Shelved {
   data: { read: string; publishedDate?: Date; createdDate: Date };
 }
 
-/** Shelf order: most recently read first, then most recently published. */
+/** Shelf order: books being read, then most recently read, then most recently published. */
 export function shelfOrder<T extends Shelved>(entries: T[]): T[] {
   // "2026-Q3" sorts correctly as a string.
   return [...entries].sort((a, b) =>
-    b.data.read.localeCompare(a.data.read)
+    Number(isReading(b.data.read)) - Number(isReading(a.data.read))
+    || b.data.read.localeCompare(a.data.read)
     || (b.data.publishedDate ?? b.data.createdDate).valueOf()
       - (a.data.publishedDate ?? a.data.createdDate).valueOf()
     || a.id.localeCompare(b.id));
