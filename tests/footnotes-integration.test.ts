@@ -24,6 +24,7 @@ test("Astro builds Markdown and MDX through BlogPost and CodeContent with native
       "layouts",
       "components",
       "styles",
+      "transitions",
       "code",
       "footnotes",
       "assets",

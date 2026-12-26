@@ -1,0 +1,79 @@
+/*
+ * Page transitions. Every page fades; src/transitions/client.ts names the few
+ * elements that travel between two pages.
+ */
+
+/* Let new clicks reach live links so Astro can supersede an in-flight navigation. */
+::view-transition {
+	pointer-events: none;
+}
+
+/*
+ * The leaving page is renamed so the two pages are separate groups. Sharing one
+ * name would stretch each page to the other's width and height as they fade.
+ */
+::view-transition-old(page-leaving) {
+	animation-duration: 120ms;
+	animation-timing-function: ease;
+}
+::view-transition-new(page-content) {
+	animation-duration: 200ms;
+	animation-timing-function: ease;
+}
+
+/* A book: the script turns its two faces, so they keep their own size and place. */
+::view-transition-group(book) {
+	z-index: 2;
+	animation: none;
+}
+::view-transition-image-pair(book) {
+	isolation: auto;
+}
+::view-transition-old(book),
+::view-transition-new(book) {
+	width: auto;
+	height: auto;
+	transform-origin: 0 0;
+	mix-blend-mode: normal;
+	animation: none;
+}
+/* Nowhere to land, such as a spine that is scrolled away: leave with the page. */
+::view-transition-old(book):only-child {
+	animation: leave-with-page 120ms ease both;
+}
+@keyframes leave-with-page {
+	to { opacity: 0; }
+}
+
+/*
+ * A title: each word moves and grows from the contents to the heading. It covers
+ * most of the distance early, and the page waits for it before fading in, so the
+ * title never crosses body text.
+ */
+::view-transition-group(.title-word) {
+	z-index: 2;
+	animation-duration: 420ms;
+	animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(.title-word),
+::view-transition-new(.title-word) {
+	width: 100%;
+	height: 100%;
+	animation-duration: 200ms;
+}
+:root[data-carrying='title']::view-transition-new(page-content) {
+	animation-delay: 160ms;
+}
+::view-transition-old(.title-word):only-child {
+	animation-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-new(*) {
+		animation: none;
+	}
+	::view-transition-old(*) {
+		display: none;
+	}
+}

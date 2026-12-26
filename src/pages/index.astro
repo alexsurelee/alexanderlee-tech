@@ -95,7 +95,7 @@ function folio(date: Date) {
 							chapters.map((chapter) => (
 								<li>
 									<a class="entry chapter" href={chapter.href}>
-										<span class="title"><span class="number">{chapter.number ? `ch. ${chapter.number}` : 'draft'}</span>{chapter.title}</span>
+										<span class="title"><span class="number">{chapter.number ? `ch. ${chapter.number}` : 'draft'}</span><span class="title-text">{chapter.title}</span></span>
 										<span class="leader" aria-hidden="true"></span>
 										<time class="folio" datetime={chapter.date.toISOString()}>{folio(chapter.date)}</time>
 									</a>

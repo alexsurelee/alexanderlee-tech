@@ -2,6 +2,7 @@
 // Import the global.css file here so that it is included on
 // all pages through the use of the <BaseHead /> component.
 import '../../styles/global.css';
+import '../../styles/transitions.css';
 import { ClientRouter } from 'astro:transitions';
 import FallbackImage from '../../assets/brand/social.png';
 import { SITE_TITLE } from '../../consts';
@@ -22,6 +23,9 @@ const { title, description, image = FallbackImage, type = 'website' } = Astro.pr
 
 <!-- Global Metadata -->
 <ClientRouter />
+<script>
+	import '../../transitions/client';
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
