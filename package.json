@@ -31,6 +31,7 @@
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/svelte": "^9.1.2",
     "@pierre/highlights": "^0.4.0",
+    "@sentry/astro": "^11.30.0",
     "astro": "^7.4.7",
     "button-sounds": "^1.0.2",
     "hast-util-from-html": "^2.1.0",
