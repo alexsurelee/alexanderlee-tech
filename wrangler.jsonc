@@ -1,10 +1,8 @@
 {
-  // `wrangler preview`, which Cloudflare runs for branches, reads its settings
-  // only from this file. Keep these in step with the deploy script in package.json.
-  "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
+  // `wrangler preview` reads its settings only from this file. Keep them in step
+  // with the deploy script in package.json.
   "name": "alexanderlee-tech",
   "compatibility_date": "2026-11-04",
   "assets": { "directory": "./dist" },
-  // Required by `wrangler preview`; previews use the settings above.
-  "previews": {}
+  "previews": {} // Required, even when empty.
 }

@@ -20,10 +20,9 @@ export default defineConfig({
       filter: (page) => !/^\/artefacts(?:\/|$)/.test(new URL(page).pathname),
     }),
     sentry({
-      enabled: { client: true, server: false },
+      enabled: { server: false },
       org: "lee-computer",
       project: "alexanderlee-tech",
-      authToken: process.env.SENTRY_AUTH_TOKEN,
       telemetry: false,
     }),
     artefactsDev(),
