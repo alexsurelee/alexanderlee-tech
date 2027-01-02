@@ -46,6 +46,35 @@ to the user. Describe the components involved, how they interact, and the key
 design decisions, with detail proportional to the scope of the change. Include
 how the implementation was validated and any material limitations or tradeoffs.
 
+## Design principles
+
+Follow *Tidy First?* (Kent Beck) when planning and implementing:
+
+- Separate structural changes (renames, moves, extractions) from behaviour changes.
+  Put them in separate commits, and never mix the two in one.
+- Before changing behaviour, ask whether a small tidying would make the change
+  easier. Tidy first when it pays off now; otherwise tidy after, later, or not at all.
+- Keep tidyings small and limited to the code the task touches.
+
+Follow *A Philosophy of Software Design* (John Ousterhout) and *Code That Fits in
+Your Head* (Mark Seemann) for design and interfaces:
+
+- Prefer deep modules: a small, simple interface that hides substantial
+  implementation. Avoid shallow wrappers and pass-through layers.
+- Hide design decisions inside one module. If a change to one decision means
+  editing several files, the decision has leaked.
+- Define errors and special cases out of existence where you can, rather than
+  making every caller handle them.
+- Consider at least two designs before settling on a significant interface.
+- Keep each function small enough to hold in your head: about seven things going on
+  at most. When it grows past that, split it so each level reads on its own.
+- Keep queries free of side effects, and keep side effects at the edges around
+  pure logic.
+- Use comments for what the code cannot say: the reasons and the interface contract.
+
+These are judgment calls, not quotas. When splitting a function would only create
+shallow pieces, prefer the version that is easier to understand as a whole.
+
 ## Documentation
 
 Full documentation: https://docs.astro.build
