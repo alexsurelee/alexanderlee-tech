@@ -10,11 +10,20 @@ book:
   dimensions:
     height: 21.6
     width: 13.7
+  cover:
+    key: covers/9781529979244
+    width: 800
+    height: 1287
+    widths:
+      - 200
+      - 400
+      - 800
   spineColour: "#c8e808"
   spineText: "#292820"
   source:
     from:
       - openlibrary
+      - googlebooks
     fetched: 2027-01-02
 read: "reading" # year and quarter you finished it, or "reading"
 format: print # print | ebook | audio
