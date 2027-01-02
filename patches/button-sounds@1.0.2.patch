@@ -1,0 +1,84 @@
+diff --git a/dist/src-B1UweoGJ.cjs b/dist/src-B1UweoGJ.cjs
+index 3eb4743ea18ad8dfca3f4ed9c2f8602a8676754c..0df5ba6b3e451ad0ff5b4468256fb2bcbe9ac779 100644
+--- a/dist/src-B1UweoGJ.cjs
++++ b/dist/src-B1UweoGJ.cjs
+@@ -281,12 +281,22 @@ function loadHowl(name) {
+ 	const key = `${name}::${currentPath ?? ""}`;
+ 	let howl = howlCache.get(key);
+ 	if (!howl) {
+-		howl = import("howler").then(({ Howl }) => new Howl({
+-			src: [resolveSoundUrl(name, currentPath)],
+-			sprite: SPRITE_DATA[name],
+-			format: ["mp3"],
+-			html5: false
+-		}));
++		// Howler's unlock listeners try to start audio on any first touch or key press, even one that
++		// browsers don't count as activation, which logs a warning. Playing resumes the context anyway.
++		howl = import("howler").then(({ Howl, Howler }) => {
++			const { autoUnlock } = Howler;
++			Howler.autoUnlock = false;
++			try {
++				return new Howl({
++					src: [resolveSoundUrl(name, currentPath)],
++					sprite: SPRITE_DATA[name],
++					format: ["mp3"],
++					html5: false
++				});
++			} finally {
++				Howler.autoUnlock = autoUnlock;
++			}
++		});
+ 		howlCache.set(key, howl);
+ 	}
+ 	return howl;
+@@ -296,6 +306,8 @@ function trigger(variant, name, options = {}) {
+ 		console.warn(`[button-sounds] Unknown sound name: "${name}"`);
+ 		return;
+ 	}
++	// Before the first user activation, browsers refuse to play and log a warning. A touch only activates on release.
++	if (typeof navigator !== "undefined" && navigator.userActivation?.hasBeenActive === false) return;
+ 	const spriteMap = SPRITE_DATA[name];
+ 	const { sampleIndex, volume = .5, playbackRate, lofi, lofiOptions } = options;
+ 	const id = pickSampleId(spriteMap, variant, sampleIndex);
+diff --git a/dist/src-BrSbM-aM.mjs b/dist/src-BrSbM-aM.mjs
+index f64a8eec360e935daa1c82e19d30824036233171..a5b2c73c24cad7afab38210ac2234193c4a6e9fd 100644
+--- a/dist/src-BrSbM-aM.mjs
++++ b/dist/src-BrSbM-aM.mjs
+@@ -281,12 +281,22 @@ function loadHowl(name) {
+ 	const key = `${name}::${currentPath ?? ""}`;
+ 	let howl = howlCache.get(key);
+ 	if (!howl) {
+-		howl = import("howler").then(({ Howl }) => new Howl({
+-			src: [resolveSoundUrl(name, currentPath)],
+-			sprite: SPRITE_DATA[name],
+-			format: ["mp3"],
+-			html5: false
+-		}));
++		// Howler's unlock listeners try to start audio on any first touch or key press, even one that
++		// browsers don't count as activation, which logs a warning. Playing resumes the context anyway.
++		howl = import("howler").then(({ Howl, Howler }) => {
++			const { autoUnlock } = Howler;
++			Howler.autoUnlock = false;
++			try {
++				return new Howl({
++					src: [resolveSoundUrl(name, currentPath)],
++					sprite: SPRITE_DATA[name],
++					format: ["mp3"],
++					html5: false
++				});
++			} finally {
++				Howler.autoUnlock = autoUnlock;
++			}
++		});
+ 		howlCache.set(key, howl);
+ 	}
+ 	return howl;
+@@ -296,6 +306,8 @@ function trigger(variant, name, options = {}) {
+ 		console.warn(`[button-sounds] Unknown sound name: "${name}"`);
+ 		return;
+ 	}
++	// Before the first user activation, browsers refuse to play and log a warning. A touch only activates on release.
++	if (typeof navigator !== "undefined" && navigator.userActivation?.hasBeenActive === false) return;
+ 	const spriteMap = SPRITE_DATA[name];
+ 	const { sampleIndex, volume = .5, playbackRate, lofi, lofiOptions } = options;
+ 	const id = pickSampleId(spriteMap, variant, sampleIndex);

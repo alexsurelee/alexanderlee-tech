@@ -7,6 +7,11 @@ settings:
 overrides:
   '@napi-rs/wasm-runtime@1.2.4>@emnapi/runtime': 1.11.3
 
+patchedDependencies:
+  button-sounds@1.0.2:
+    hash: ba95a07dcfedb6a548a25d840f3afa8939226ed16dbbe0c7085327511eaedb77
+    path: patches/button-sounds@1.0.2.patch
+
 importers:
 
   .:
@@ -37,7 +42,7 @@ importers:
         version: 7.4.7(@astrojs/markdown-remark@7.3.6)(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       button-sounds:
         specifier: ^1.0.2
-        version: 1.0.2(react@19.3.1)
+        version: 1.0.2(patch_hash=ba95a07dcfedb6a548a25d840f3afa8939226ed16dbbe0c7085327511eaedb77)(react@19.3.1)
       hast-util-from-html:
         specifier: ^2.1.0
         version: 2.1.0
@@ -5368,7 +5373,7 @@ snapshots:
     dependencies:
       run-applescript: 7.1.0
 
-  button-sounds@1.0.2(react@19.3.1):
+  button-sounds@1.0.2(patch_hash=ba95a07dcfedb6a548a25d840f3afa8939226ed16dbbe0c7085327511eaedb77)(react@19.3.1):
     dependencies:
       howler: 2.2.4
     optionalDependencies:

@@ -66,6 +66,9 @@
   "pnpm": {
     "overrides": {
       "@napi-rs/wasm-runtime@1.2.4>@emnapi/runtime": "1.11.3"
+    },
+    "patchedDependencies": {
+      "button-sounds@1.0.2": "patches/button-sounds@1.0.2.patch"
     }
   }
 }
