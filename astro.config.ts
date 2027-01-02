@@ -2,6 +2,7 @@ import { unified } from "@astrojs/markdown-remark";
 import svelte from "@astrojs/svelte";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
+import sentry from "@sentry/astro/integration";
 import { defineConfig } from "astro/config";
 import remarkCode from "./src/code/markdown.server.ts";
 import remarkAdmonitions from "./src/blog/admonitions.server.ts";
@@ -17,6 +18,12 @@ export default defineConfig({
     svelte(),
     sitemap({
       filter: (page) => !/^\/artefacts(?:\/|$)/.test(new URL(page).pathname),
+    }),
+    sentry({
+      enabled: { server: false },
+      org: "lee-computer",
+      project: "alexanderlee-tech",
+      telemetry: false,
     }),
     artefactsDev(),
     coversDev(),
